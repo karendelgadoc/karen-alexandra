@@ -1,4 +1,4 @@
-import { getServerClient } from "./insforge";
+import { getServerClient } from "./supabase";
 import { Post, Section } from "./posts";
 
 // DB row type (snake_case from Postgres)
@@ -42,7 +42,7 @@ function toAdminPost(row: DbPost): AdminPost {
 // Public: only published posts, sorted by date desc
 export async function getAllPosts(): Promise<Post[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("posts")
     .select("*")
     .eq("published", true)
@@ -55,7 +55,7 @@ export async function getAllPosts(): Promise<Post[]> {
 // Admin: all posts (published + drafts), sorted by date desc
 export async function getAllPostsAdmin(): Promise<AdminPost[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("posts")
     .select("*")
     .order("date", { ascending: false });
@@ -66,7 +66,7 @@ export async function getAllPostsAdmin(): Promise<AdminPost[]> {
 
 export async function getPostBySlug(slug: string): Promise<Post | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("posts")
     .select("*")
     .eq("slug", slug)
@@ -79,7 +79,7 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
 
 export async function getPostById(id: string): Promise<AdminPost | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("posts")
     .select("*")
     .eq("id", id);
@@ -117,7 +117,7 @@ function toDbRow(input: PostInput) {
 
 export async function createPost(input: PostInput): Promise<AdminPost> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("posts")
     .insert(toDbRow(input))
     .select();
@@ -142,7 +142,7 @@ export async function updatePost(
   if (input.sections !== undefined) updates.sections = input.sections;
   if (input.published !== undefined) updates.published = input.published;
 
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("posts")
     .update(updates)
     .eq("id", id)
@@ -154,14 +154,14 @@ export async function updatePost(
 
 export async function deletePost(id: string): Promise<void> {
   const db = getServerClient();
-  const { error } = await db.database.from("posts").delete().eq("id", id);
+  const { error } = await db.from("posts").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
 
 // Get all slugs — used for generateStaticParams
 export async function getAllSlugs(): Promise<string[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("posts")
     .select("slug")
     .eq("published", true);

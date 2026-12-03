@@ -14,7 +14,7 @@ This skill is the contract for what "a Karen Alexandra hotel review" means.
 1. Confirm the hotel + city with Karen if not already specified.
 2. Ask which photos she has uploaded to `/admin/photos` (the photo library) — you'll need URLs. If none yet, write the post with `PHOTO_*` placeholder strings she can swap in later (see Casa Medina precedent).
 3. Draft the post following the structure below.
-4. Insert via `INSERT INTO blog_posts (...)` using the InsForge CLI (`npx @insforge/cli db query`), with `published = false` so she can review it in `/admin/blog/[id]/edit` before going live.
+4. Insert via `INSERT INTO blog_posts (...)` as a SQL file run against Supabase (see "Inserting the post"), with `published = false` so she can review it in `/admin/blog/[id]/edit` before going live.
 5. If the city doesn't yet have a `[!MAP-<CITY>]` component, **build the SVG map component** in `src/components/<City>Map.tsx` (model: `src/components/BogotaMap.tsx`) and wire a new `[!MAP-<CITY>]` block in `src/app/(public)/journal/[slug]/page.tsx`. Maps are mandatory — never publish a review without one.
 
 ## Editorial voice
@@ -93,7 +93,7 @@ Renderer lives in `src/app/(public)/journal/[slug]/page.tsx`. Available blocks:
 | `[!COLLAGE images="[{src,alt}, …]" caption="..."]` | 3-image asymmetric grid for destination/atmosphere shots |
 | `[!MAP-<CITY>]` | Interactive city map with pins — see Maps section |
 
-All `src` URLs must be full URLs from the photo library: `https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/library%2F<file-key>`.
+All `src` URLs must be full URLs from the photo library: `https://<project-ref>.supabase.co/storage/v1/object/public/blog-images/library/<file-key>` (copy the exact URL from `/admin/photos`).
 
 ## Maps (the non-negotiable closer)
 
@@ -153,13 +153,13 @@ LLM-driven search is now a meaningful traffic source. Optimize for both:
 ## Photo workflow
 
 1. Karen uploads to `/admin/photos` (drag-and-drop, server-side upload, stored in `blog-images/library/`).
-2. Each photo's public URL is the storage endpoint, e.g. `https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/library%2F<file-key>.jpg`.
+2. Each photo's public URL is the storage endpoint, e.g. `https://<project-ref>.supabase.co/storage/v1/object/public/blog-images/library/<file-key>` (copy the exact URL from `/admin/photos`).
 3. If photos aren't ready when drafting, use placeholder strings (`PHOTO_HERO_VERTICAL`, `PHOTO_LOBBY_STAIRCASE`, `PHOTO_SUITE_LIVING`, etc.) and list every placeholder at the top of your delivery summary so she can swap them via the admin editor before publishing.
 4. Photo titles in the admin should be human-readable; alt-text follows the SEO rules above.
 
 ## Inserting the post
 
-Use `npx @insforge/cli db query` with a parameterized INSERT (or `\copy` for very long bodies). Always insert with `published = false`. Pattern:
+Write the INSERT to `scripts/insert-[slug].sql` (dollar-quote long strings). Run it with `psql "$SUPABASE_DB_URL" -f scripts/insert-[slug].sql` if `SUPABASE_DB_URL` is set (Supabase → Connect → connection string), otherwise hand Karen the file to paste into Supabase → SQL Editor → Run. Always insert with `published = false`. Pattern:
 
 ```sql
 INSERT INTO blog_posts (

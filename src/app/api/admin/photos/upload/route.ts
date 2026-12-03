@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
-import { getServerClient } from "@/lib/insforge";
+import { getServerClient, IMAGE_BUCKET } from "@/lib/supabase";
 import { createPhoto } from "@/lib/photos-db";
 
 export const runtime = "nodejs";
@@ -36,10 +36,10 @@ export async function POST(request: NextRequest) {
     }
     const key = `library/${Date.now()}-${sanitized}`;
 
-    const insforge = getServerClient();
-    const { error: uploadErr } = await insforge.storage
-      .from("blog-images")
-      .upload(key, file);
+    const db = getServerClient();
+    const { error: uploadErr } = await db.storage
+      .from(IMAGE_BUCKET)
+      .upload(key, file, { contentType: file.type, cacheControl: "31536000", upsert: false });
 
     if (uploadErr) {
       console.error("[photos/upload] storage upload failed", {
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Storage upload failed: ${uploadErr.message}` }, { status: 502 });
     }
 
-    const url = `${process.env.NEXT_PUBLIC_INSFORGE_URL}/api/storage/buckets/blog-images/objects/${encodeURIComponent(key)}`;
+    const url = db.storage.from(IMAGE_BUCKET).getPublicUrl(key).data.publicUrl;
 
     const photo = await createPhoto({
       storage_key: key,

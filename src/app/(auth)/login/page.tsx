@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getBrowserClient } from "@/lib/insforge";
+import { getBrowserClient } from "@/lib/supabase";
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
@@ -13,42 +13,49 @@ export default function LoginPage() {
     if (e) setError(decodeURIComponent(e));
   }, []);
 
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+
   async function handleGoogleSignIn() {
     setError(null);
     setBusy(true);
     try {
-      const insforge = getBrowserClient();
-      const redirectTo = `${window.location.origin}/auth/callback`;
-
-      const { data, error: oauthError } = await insforge.auth.signInWithOAuth({
+      const supabase = getBrowserClient();
+      // PKCE: supabase-js keeps the code verifier in localStorage and
+      // redirects the browser to Google itself.
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        redirectTo,
-        skipBrowserRedirect: true,
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
       });
-
       if (oauthError) {
-        setError(`Could not start Google sign-in: ${oauthError.message ?? "unknown error"}`);
+        setError(`Could not start Google sign-in: ${oauthError.message}. Check that the Google provider is enabled in Supabase → Authentication → Providers.`);
         setBusy(false);
-        return;
       }
-      if (!data?.url) {
-        setError("Google sign-in returned no redirect URL. Check that the Google OAuth provider is enabled in InsForge.");
-        setBusy(false);
-        return;
-      }
-      if (!data.codeVerifier) {
-        setError("Google sign-in returned no PKCE code verifier. SDK initialization may have failed.");
-        setBusy(false);
-        return;
-      }
-
-      // Store the verifier in a cookie so it survives the multi-hop redirect
-      document.cookie = `pkce_verifier=${data.codeVerifier}; path=/; SameSite=Lax; max-age=300`;
-
-      window.location.href = data.url;
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(`Unexpected error starting sign-in: ${msg}`);
+      setBusy(false);
+    }
+  }
+
+  async function handleEmailLink(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const supabase = getBrowserClient();
+      const { error: otpError } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (otpError) {
+        setError(`Could not send the sign-in link: ${otpError.message}`);
+      } else {
+        setSent(true);
+      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
       setBusy(false);
     }
   }
@@ -83,6 +90,34 @@ export default function LoginPage() {
           </svg>
           {busy ? "Conectando…" : "Continuar con Google"}
         </button>
+
+        <div className="my-6 flex items-center gap-3 text-[10px] uppercase tracking-[0.2em] text-[var(--taupe)]">
+          <span className="h-px flex-1 bg-stone-200" />o<span className="h-px flex-1 bg-stone-200" />
+        </div>
+
+        {sent ? (
+          <p className="text-xs text-[var(--charcoal)] leading-relaxed">
+            Te hemos enviado un enlace a <strong>{email}</strong>. Ábrelo en este mismo navegador.
+          </p>
+        ) : (
+          <form onSubmit={handleEmailLink} className="space-y-3">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tu@email.com"
+              className="w-full border border-stone-300 rounded px-4 py-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-300"
+            />
+            <button
+              type="submit"
+              disabled={busy || !email}
+              className="w-full border border-stone-300 rounded px-4 py-3 text-sm text-[var(--charcoal)] bg-white hover:bg-stone-50 transition-colors disabled:opacity-50"
+            >
+              Enviarme un enlace de acceso
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

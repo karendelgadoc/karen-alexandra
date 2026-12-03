@@ -1,0 +1,31 @@
+name: Migrate data from InsForge (one-time)
+
+# Copies every post, page, photo record and image from InsForge into Supabase.
+# Run it by hand from the Actions tab once the three secrets below are set and
+# supabase/schema.sql has been run in Supabase. Safe to run more than once.
+#
+# The repository is public, so this job deliberately uploads no artifact and
+# prints only counts: the exported content (drafts included) never leaves the
+# runner except into your own Supabase project.
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Copy InsForge → Supabase
+        run: node scripts/migrate-from-insforge.mjs
+        env:
+          INSFORGE_API_KEY: ${{ secrets.INSFORGE_API_KEY }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

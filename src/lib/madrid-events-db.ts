@@ -1,4 +1,4 @@
-import { getServerClient } from "./insforge";
+import { getServerClient } from "./supabase";
 import { upsertPageContent } from "./page-content-db";
 
 export interface MadridEvent {
@@ -36,7 +36,7 @@ function normalizeKey(name: string): string {
 
 async function fetchStoredEvents(key: string): Promise<MadridEvent[]> {
   const db = getServerClient();
-  const result = await db.database
+  const result = await db
     .from("page_content")
     .select("content")
     .eq("page", key);

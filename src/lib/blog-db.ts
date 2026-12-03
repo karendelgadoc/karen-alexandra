@@ -1,4 +1,4 @@
-import { getServerClient } from "./insforge";
+import { getServerClient } from "./supabase";
 
 export type BlogCategory = "fashion" | "lifestyle" | "travel" | "wellness" | "fashion-news";
 
@@ -84,7 +84,7 @@ function toPost(row: DbBlogPost): BlogPost {
 
 export async function getAllBlogPosts(category?: BlogCategory): Promise<BlogPost[]> {
   const db = getServerClient();
-  let query = db.database
+  let query = db
     .from("blog_posts")
     .select("*")
     .eq("published", true)
@@ -102,7 +102,7 @@ export async function getAllBlogPosts(category?: BlogCategory): Promise<BlogPost
 
 export async function getFeaturedBlogPosts(limit = 3): Promise<BlogPost[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("published", true)
@@ -125,7 +125,7 @@ export async function getFeaturedBlogPosts(limit = 3): Promise<BlogPost[]> {
 // is otherwise newest (a local post or a synced Substack letter).
 export async function getExplicitlyFeaturedBlogPost(): Promise<BlogPost | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("published", true)
@@ -141,7 +141,7 @@ export async function getExplicitlyFeaturedBlogPost(): Promise<BlogPost | null> 
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("slug", slug)
@@ -155,7 +155,7 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
 
 export async function getAllBlogSlugs(): Promise<string[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("slug")
     .eq("published", true)
@@ -169,7 +169,7 @@ export async function getAllBlogSlugs(): Promise<string[]> {
 
 export async function getAllBlogPostsAdmin(): Promise<BlogPost[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .neq("category", "fashion-news")
@@ -181,7 +181,7 @@ export async function getAllBlogPostsAdmin(): Promise<BlogPost[]> {
 
 export async function getBlogPostById(id: string): Promise<BlogPost | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("id", id);
@@ -243,7 +243,7 @@ function toDbRow(input: BlogPostInput) {
 
 export async function createBlogPost(input: BlogPostInput): Promise<BlogPost> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .insert(toDbRow(input))
     .select();
@@ -276,7 +276,7 @@ export async function updateBlogPost(id: string, input: Partial<BlogPostInput>):
   if (input.authorName !== undefined)      updates.author_name     = input.authorName;
   if (input.authorBio !== undefined)       updates.author_bio      = input.authorBio;
 
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .update(updates)
     .eq("id", id)
@@ -294,7 +294,7 @@ export async function updateBlogPost(id: string, input: Partial<BlogPostInput>):
 
 export async function deleteBlogPost(id: string): Promise<void> {
   const db = getServerClient();
-  const { error } = await db.database.from("blog_posts").delete().eq("id", id);
+  const { error } = await db.from("blog_posts").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
 
@@ -304,7 +304,7 @@ export async function deleteBlogPost(id: string): Promise<void> {
 
 export async function getAllFashionNewsAdmin(): Promise<BlogPost[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("category", "fashion-news")
@@ -315,7 +315,7 @@ export async function getAllFashionNewsAdmin(): Promise<BlogPost[]> {
 
 export async function getAllFashionNewsPosts(): Promise<BlogPost[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("category", "fashion-news")
@@ -327,7 +327,7 @@ export async function getAllFashionNewsPosts(): Promise<BlogPost[]> {
 
 export async function getLatestFashionNewsPost(): Promise<BlogPost | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("category", "fashion-news")
@@ -341,7 +341,7 @@ export async function getLatestFashionNewsPost(): Promise<BlogPost | null> {
 
 export async function getFashionNewsPostBySlug(slug: string): Promise<BlogPost | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("slug", slug)
@@ -354,7 +354,7 @@ export async function getFashionNewsPostBySlug(slug: string): Promise<BlogPost |
 
 export async function getAllFashionNewsSlugs(): Promise<string[]> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("slug")
     .eq("category", "fashion-news")
@@ -365,7 +365,7 @@ export async function getAllFashionNewsSlugs(): Promise<string[]> {
 
 export async function getFashionNewsPostById(id: string): Promise<BlogPost | null> {
   const db = getServerClient();
-  const { data, error } = await db.database
+  const { data, error } = await db
     .from("blog_posts")
     .select("*")
     .eq("id", id)

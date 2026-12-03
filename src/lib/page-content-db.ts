@@ -1,4 +1,4 @@
-import { getServerClient } from "./insforge";
+import { getServerClient, storageUrl } from "./supabase";
 
 // ── Section registry ──────────────────────────────────────────────────────────
 
@@ -249,9 +249,9 @@ export const PORTFOLIO_DEFAULTS: PortfolioContent = {
     "AGOLDE", "SISLEY PARIS", "MAKEUP FOREVER", "ASOS", "NORDSTROM",
   ],
   galleryImages: [
-    "https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/site%2FIMG_4585-edited.jpg",
-    "https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/site%2FIMG_4593.jpg",
-    "https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/site%2FIMG_6819.jpg",
+    storageUrl("site/IMG_4585-edited.jpg"),
+    storageUrl("site/IMG_4593.jpg"),
+    storageUrl("site/IMG_6819.jpg"),
   ],
 };
 
@@ -314,7 +314,7 @@ export const ABOUT_DEFAULTS: AboutContent = {
     para2: "What you'll find: a journal of long-form essays, a weekly briefing on fashion news, a film reel of dispatches, and the occasional reader letter I've answered in public. What you won't find: a tour of my routines, an affiliate-bait roundup, a content calendar.",
   },
   bio: {
-    portraitUrl: "https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/site%2FIMG_4534.jpg",
+    portraitUrl: storageUrl("site/IMG_4534.jpg"),
     tagline: "Karen Alexandra is a traveler, writer, e-commerce and marketing lead, and most importantly, dog mom to Mia.",
     para1: "I have a job and I have a journal, and most weeks I think the two have begun to write each other. The day job is in luxury fashion e-commerce — strategy, merchandising, the unsexy work of compounding return rates. I lead direct-to-consumer for an independent shoe house, and I consult for a handful of fashion and hospitality brands whose work I'd recommend without the brief.",
     para2: "The other half is this site. I write a Saturday letter for an audience of readers I quietly know by first name; I make small films on YouTube about the rooms, wardrobes, and rituals I want to write about; I post quietly on Instagram about whatever happens to be on the table. The phrase \"influencer\" gives me a small allergic reaction — though I'll cop to being one, because the alternative is pretending the work is something it isn't.",
@@ -406,7 +406,7 @@ export const MEDIA_KIT_DEFAULTS: MediaKitContent = {
     basedValue: "New York · Côte d’Azur",
     languagesValue: "EN · FR · IT",
     workingWithValue: "Houses, hotels, atéliers.",
-    portraitUrl: "https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/site%2FIMG_4534.jpg",
+    portraitUrl: storageUrl("site/IMG_4534.jpg"),
   },
   reach: [
     { v: "248K",  l: "Substack & email" },
@@ -523,7 +523,7 @@ function deepMerge<T>(defaults: T, overrides: Partial<T>): T {
 async function fetchPageContent<T>(page: string, defaults: T): Promise<T> {
   try {
     const db = getServerClient();
-    const result = await db.database.from("page_content").select("content").eq("page", page);
+    const result = await db.from("page_content").select("content").eq("page", page);
     const rows = (result as { data?: Array<{ content: unknown }> }).data;
     if (!rows || rows.length === 0) return defaults;
     return deepMerge(defaults, rows[0].content as Partial<T>);
@@ -591,7 +591,7 @@ export async function getMenuContent(): Promise<MenuContent> {
 
 export async function upsertPageContent(page: string, content: unknown): Promise<void> {
   const db = getServerClient();
-  const result = await db.database.from("page_content").upsert({
+  const result = await db.from("page_content").upsert({
     page,
     content,
     updated_at: new Date().toISOString(),

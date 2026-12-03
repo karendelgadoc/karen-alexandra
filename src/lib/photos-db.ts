@@ -1,4 +1,4 @@
-import { getServerClient } from "@/lib/insforge";
+import { getServerClient, IMAGE_BUCKET } from "@/lib/supabase";
 
 export interface Photo {
   id: string;
@@ -34,8 +34,8 @@ export interface PhotoInput {
 }
 
 export async function getAllPhotos(): Promise<Photo[]> {
-  const insforge = getServerClient();
-  const { data, error } = await insforge.database
+  const db = getServerClient();
+  const { data, error } = await db
     .from("photos")
     .select("*")
     .order("created_at", { ascending: false });
@@ -44,8 +44,8 @@ export async function getAllPhotos(): Promise<Photo[]> {
 }
 
 export async function getPhotoById(id: string): Promise<Photo | null> {
-  const insforge = getServerClient();
-  const { data, error } = await insforge.database
+  const db = getServerClient();
+  const { data, error } = await db
     .from("photos")
     .select("*")
     .eq("id", id)
@@ -55,8 +55,8 @@ export async function getPhotoById(id: string): Promise<Photo | null> {
 }
 
 export async function createPhoto(input: PhotoInput): Promise<Photo> {
-  const insforge = getServerClient();
-  const { data, error } = await insforge.database
+  const db = getServerClient();
+  const { data, error } = await db
     .from("photos")
     .insert([{ ...input, source: input.source ?? "library" }])
     .select()
@@ -66,8 +66,8 @@ export async function createPhoto(input: PhotoInput): Promise<Photo> {
 }
 
 export async function updatePhoto(id: string, input: Partial<PhotoInput>): Promise<Photo> {
-  const insforge = getServerClient();
-  const { data, error } = await insforge.database
+  const db = getServerClient();
+  const { data, error } = await db
     .from("photos")
     .update(input)
     .eq("id", id)
@@ -78,10 +78,10 @@ export async function updatePhoto(id: string, input: Partial<PhotoInput>): Promi
 }
 
 export async function deletePhoto(id: string, storageKey?: string | null): Promise<void> {
-  const insforge = getServerClient();
+  const db = getServerClient();
   if (storageKey) {
-    await insforge.storage.from("blog-images").remove(storageKey);
+    await db.storage.from(IMAGE_BUCKET).remove([storageKey]);
   }
-  const { error } = await insforge.database.from("photos").delete().eq("id", id);
+  const { error } = await db.from("photos").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
