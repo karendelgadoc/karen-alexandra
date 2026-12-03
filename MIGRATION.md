@@ -33,7 +33,8 @@ You need the InsForge **API key** (`INSFORGE_API_KEY`). It is in the InsForge
 dashboard (project → *Settings / API keys*), or in the `.env.local` file in the
 project folder on your Mac.
 
-**Easiest way, with no software to install:**
+**Easiest way, with no software to install** (merge the pull request with these
+changes into `main` first, because GitHub only shows manual workflows from `main`):
 
 1. On GitHub open the repository → **Settings → Secrets and variables → Actions →
    New repository secret** and add these three:
