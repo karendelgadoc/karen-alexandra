@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { revalidatePath } from "next/cache";
 import { getServerClient } from "@/lib/supabase";
+import { isJunkImage, ogImageFrom, prepareArticleImages } from "@/lib/fashion-news-images";
 
 export interface FashionNewsPitch {
   id: string;
@@ -40,11 +41,10 @@ const VOICE_RULES = `
 [!GRID src="URL" alt="description" text="Editorial note — no double quotes inside text value"]
 [!RULE]
 
-Minimum per article: 1 [!HIGHLIGHT], 1 [!QUOTE], 2–3 images ([!IMG] or [!GRID]), 1 [!RULE] before availability.
+Minimum per article: 1 [!HIGHLIGHT], 1 [!QUOTE], 1 [!RULE] before availability; 1–2 image blocks ([!IMG] or [!GRID]).
 
-## Image sourcing
-Use images from editorial CDNs (cdn.mos.cms.futurecdn.net, gizmodo.com/app/uploads, surfacemag.com/app/uploads, etc.).
-Never use brand CDNs — they block hotlinking. Caption format: "Image: © [Brand], via [Publication]".
+## Images
+Images are chosen and inserted after writing. Write image blocks with src="" where an image belongs.
 
 ## Anti-patterns
 - Opening with the news announcement
@@ -80,9 +80,9 @@ function extractImagesFromHtml(html: string, pageUrl: string): string[] {
     const filename = src.split("/").pop()?.split("?")[0] ?? "";
     if (!/\.(jpg|jpeg|png|webp)/i.test(filename)) continue;
     if (filename.length < 6) continue;
-    if (/placeholder|blank|pixel|logo|icon|avatar/i.test(filename)) continue;
     try {
       const url = src.startsWith("http") ? src : new URL(src, pageUrl).href;
+      if (isJunkImage(url)) continue;
       images.push(url);
     } catch {
       // skip malformed URLs
@@ -91,7 +91,9 @@ function extractImagesFromHtml(html: string, pageUrl: string): string[] {
   return [...new Set(images)].slice(0, 8);
 }
 
-async function fetchSource(url: string): Promise<{ text: string; images: string[] }> {
+async function fetchSource(
+  url: string
+): Promise<{ text: string; images: string[]; ogImage: string | null }> {
   try {
     const res = await fetch(url, {
       headers: {
@@ -99,14 +101,15 @@ async function fetchSource(url: string): Promise<{ text: string; images: string[
       },
       signal: AbortSignal.timeout(12000),
     });
-    if (!res.ok) return { text: "", images: [] };
+    if (!res.ok) return { text: "", images: [], ogImage: null };
     const html = await res.text();
     return {
       text: extractTextFromHtml(html),
       images: extractImagesFromHtml(html, url),
+      ogImage: ogImageFrom(html, url),
     };
   } catch {
-    return { text: "", images: [] };
+    return { text: "", images: [], ogImage: null };
   }
 }
 
@@ -117,14 +120,17 @@ export async function writeAndPublish(pitch: FashionNewsPitch): Promise<string> 
   // 1. Fetch source articles
   const sourceTexts: string[] = [];
   const imageUrls: string[] = [];
+  const leadImages: string[] = [];
 
   for (const url of pitch.sources.slice(0, 4)) {
-    const { text, images } = await fetchSource(url);
+    const { text, images, ogImage } = await fetchSource(url);
     if (text) sourceTexts.push(`--- Source: ${url} ---\n${text}`);
+    if (ogImage) leadImages.push(ogImage);
     imageUrls.push(...images);
   }
 
-  const uniqueImages = [...new Set(imageUrls)];
+  const uniqueLead = [...new Set(leadImages)];
+  const uniqueImages = [...new Set(imageUrls)].filter((u) => !uniqueLead.includes(u));
 
   // 2. Call Claude Sonnet to write and structure the article
   const response = await anthropic.messages.create({
@@ -154,8 +160,8 @@ export async function writeAndPublish(pitch: FashionNewsPitch): Promise<string> 
               type: "string",
               description: "Full article body 900–1,400 words with rich block syntax",
             },
-            hero_image: { type: "string", description: "Best image URL from available images" },
-            hero_alt: { type: "string", description: "Descriptive alt text for the hero image" },
+            hero_image: { type: "string", description: "Leave empty: images are chosen afterwards" },
+            hero_alt: { type: "string", description: "Leave empty: images are chosen afterwards" },
             seo_title: {
               type: "string",
               description: "50–60 char SEO title including brand name and hook",
@@ -206,8 +212,7 @@ ${pitch.notes ? `**Karen's notes for this batch (these override the voice rules 
 **Source articles:**
 ${sourceTexts.length > 0 ? sourceTexts.join("\n\n") : "Source text unavailable — use your knowledge of this story based on the pitch details and headline."}
 
-**Available images (prefer well-named editorial CDN images, use 2–4 of these):**
-${uniqueImages.length > 0 ? uniqueImages.join("\n") : "No images extracted — use placeholder hero image URL or omit image blocks."}
+**Images:** don't choose images. Put 1–2 image blocks where images belong in the body, with src="" (they are chosen and filled in afterwards; blocks left without a suitable image are removed). Set hero_image and hero_alt to empty strings.
 
 Call publish_fashion_news_article with the completed article and all required fields.`,
       },
@@ -234,7 +239,21 @@ Call publish_fashion_news_article with the completed article and all required fi
     faq_items: Array<{ question: string; answer: string }>;
   };
 
-  // 4. Insert into blog_posts
+  // 4. Pick images that show this story, copy them into the site's own
+  //    storage (no hotlinking) and fill the article's image blocks
+  const images = await prepareArticleImages({
+    slug: article.slug,
+    title: article.title,
+    excerpt: article.excerpt,
+    body: article.body,
+    candidateUrls: [...uniqueLead, ...uniqueImages],
+    referer: pitch.sources[0],
+  });
+  article.hero_image = images.hero;
+  article.hero_alt = images.heroAlt;
+  article.body = images.body;
+
+  // 5. Insert into blog_posts
   const today = new Date().toISOString().split("T")[0];
   const { error: insertError } = await db
     .from("blog_posts")
@@ -253,7 +272,7 @@ Call publish_fashion_news_article with the completed article and all required fi
         seo_title: article.seo_title,
         seo_description: article.seo_description,
         focus_keyword: article.focus_keyword,
-        og_image: article.hero_image,
+        og_image: article.hero_image || null,
         key_takeaway: article.key_takeaway,
         faq_items: article.faq_items,
         author_name: "Karen Alexandra",
@@ -263,10 +282,10 @@ Call publish_fashion_news_article with the completed article and all required fi
 
   if (insertError) throw new Error(`DB insert failed: ${insertError.message}`);
 
-  // 5. Bust the homepage ISR cache
+  // 6. Bust the homepage ISR cache
   revalidatePath("/");
 
-  // 6. Mark pitch as published
+  // 7. Mark pitch as published
   await db
     .from("fashion_news_pitches")
     .update({ status: "published", article_slug: article.slug, last_error: null })

@@ -2,12 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { getServerClient } from "@/lib/supabase";
 import { writeAndPublish, type FashionNewsPitch } from "@/lib/fashion-news-writer";
+import { repairFashionNewsImages } from "@/lib/fashion-news-repair";
 
 // ── Daily safety net for approved fashion-news pitches ─────────────────────────
 // Writes and publishes any pitch Karen approved that has no article yet: for
 // example when the inbound function ran out of time or a model call failed.
 // Pitches approved in the last 15 minutes are left alone, since the inbound
-// function may still be writing them.
+// function may still be writing them. It also copies images of recent
+// fashion-news posts that still point at other sites into storage.
 //
 // Vercel cron (vercel.json, daily), protected by CRON_SECRET. Can also be run
 // from Vercel → Settings → Cron Jobs → Run.
@@ -63,9 +65,11 @@ export async function GET(req: NextRequest) {
   );
 
   const published = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  const imagesFixed = await repairFashionNewsImages();
   return NextResponse.json({
     ok: true,
     published,
     failed: results.length - published.length,
+    imagesFixed,
   });
 }
