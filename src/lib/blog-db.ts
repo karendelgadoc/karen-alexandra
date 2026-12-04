@@ -28,6 +28,8 @@ export interface BlogPost {
   faqItems: FaqItem[];
   authorName: string | null;
   authorBio: string | null;
+  /** Fashion-news topic slug (see fashion-news-topics.ts) */
+  topic: string | null;
 }
 
 interface DbBlogPost {
@@ -54,6 +56,7 @@ interface DbBlogPost {
   faq_items?: FaqItem[] | null;
   author_name?: string | null;
   author_bio?: string | null;
+  topic?: string | null;
 }
 
 function toPost(row: DbBlogPost): BlogPost {
@@ -79,6 +82,7 @@ function toPost(row: DbBlogPost): BlogPost {
     faqItems:       Array.isArray(row.faq_items) ? row.faq_items : [],
     authorName:     row.author_name     ?? null,
     authorBio:      row.author_bio      ?? null,
+    topic:          row.topic           ?? null,
   };
 }
 
@@ -214,6 +218,7 @@ export interface BlogPostInput {
   faqItems?: FaqItem[];
   authorName?: string | null;
   authorBio?: string | null;
+  topic?: string | null;
 }
 
 function toDbRow(input: BlogPostInput) {
@@ -238,6 +243,7 @@ function toDbRow(input: BlogPostInput) {
     faq_items:       input.faqItems       ?? [],
     author_name:     input.authorName     ?? null,
     author_bio:      input.authorBio      ?? null,
+    topic:           input.topic          || null,
   };
 }
 
@@ -275,6 +281,7 @@ export async function updateBlogPost(id: string, input: Partial<BlogPostInput>):
   if (input.faqItems !== undefined)        updates.faq_items       = input.faqItems;
   if (input.authorName !== undefined)      updates.author_name     = input.authorName;
   if (input.authorBio !== undefined)       updates.author_bio      = input.authorBio;
+  if (input.topic !== undefined)           updates.topic           = input.topic || null;
 
   const { data, error } = await db
     .from("blog_posts")

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getAllFashionNewsPosts } from "@/lib/blog-db";
 import { getMadridCalendarEvents } from "@/lib/madrid-events-db";
+import { FASHION_NEWS_TOPICS, isTopic, topicLabel } from "@/lib/fashion-news-topics";
 
 export const dynamic = "force-dynamic";
 
@@ -112,7 +113,13 @@ function madridNow() {
   };
 }
 
-export default async function FashionNewsPage() {
+export default async function FashionNewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topic?: string | string[] }>;
+}) {
+  const { topic: rawTopic } = await searchParams;
+  const topic = typeof rawTopic === "string" && isTopic(rawTopic) ? rawTopic : null;
   const [dbPosts, calendarEvents] = await Promise.all([
     getAllFashionNewsPosts().catch(() => []),
     getMadridCalendarEvents(),
@@ -124,6 +131,9 @@ export default async function FashionNewsPage() {
   const secondary = dbPosts.slice(1, 4);
   const picks = [...dbPosts.filter((p) => p.featured), ...dbPosts.filter((p) => !p.featured)].slice(0, 5);
   const href = (slug: string) => `/fashion-news/${slug}`;
+  // Topic tags: only topics that have articles, so no tag leads to an empty list.
+  const usedTopics = FASHION_NEWS_TOPICS.filter((t) => dbPosts.some((p) => p.topic === t.slug));
+  const longForm = topic ? dbPosts.filter((p) => p.topic === topic) : dbPosts;
 
   const md = madridNow();
   const nextEvent = calendarEvents[0] ?? null;
@@ -171,7 +181,7 @@ export default async function FashionNewsPage() {
             {latest.length > 0 ? latest.map((p, i) => (
               <Link key={p.slug} href={href(p.slug)} style={{ display: "block", padding: "18px 0", borderBottom: i < latest.length - 1 ? "1px solid var(--ka-line)" : "none", textDecoration: "none", color: "inherit" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--ka-muted)", marginBottom: 8 }}>
-                  <span style={{ color: "var(--ka-accent-deep)" }}>Fashion News</span>
+                  <span style={{ color: "var(--ka-accent-deep)" }}>{topicLabel(p.topic)}</span>
                   <span>{shortDate(p.date)}</span>
                 </div>
                 <h4 style={{ fontFamily: "var(--ka-display)", fontSize: 18, lineHeight: 1.3, fontStyle: i % 2 ? "normal" : "italic" }}>{p.title}</h4>
@@ -238,7 +248,7 @@ export default async function FashionNewsPage() {
                 ) : (
                   <div className="ka-img" style={{ aspectRatio: "4/3", width: "100%" }} />
                 )}
-                <div className="ka-eyebrow" style={{ marginTop: 14, color: "var(--ka-accent-deep)" }}>Fashion News · {readTime(p.body)}</div>
+                <div className="ka-eyebrow" style={{ marginTop: 14, color: "var(--ka-accent-deep)" }}>{topicLabel(p.topic)} · {readTime(p.body)}</div>
                 <h4 style={{ fontFamily: "var(--ka-display)", fontSize: 22, lineHeight: 1.25, marginTop: 8, fontStyle: i % 2 ? "italic" : "normal" }}>
                   {p.title}
                 </h4>
@@ -262,11 +272,24 @@ export default async function FashionNewsPage() {
       <section style={{ padding: "20px clamp(20px,5vw,64px)", borderBottom: "1px solid var(--ka-line)", display: "flex", alignItems: "center", gap: 20, overflowX: "auto" }}>
         <span className="ka-eyebrow" style={{ flex: "0 0 auto" }}>Read by topic →</span>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {FN_TAGS.map((t, i) => (
-            <button key={i} className={`ka-tag${i === 0 ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px" }}>
-              {t}
-            </button>
-          ))}
+          {dbPosts.length > 0 ? (
+            <>
+              <Link href="/fashion-news#long-form" scroll={false} className={`ka-tag${!topic ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px", textDecoration: "none" }}>
+                All news
+              </Link>
+              {usedTopics.map((t) => (
+                <Link key={t.slug} href={`/fashion-news?topic=${t.slug}#long-form`} scroll={false} className={`ka-tag${topic === t.slug ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px", textDecoration: "none" }}>
+                  {t.label}
+                </Link>
+              ))}
+            </>
+          ) : (
+            FN_TAGS.map((t, i) => (
+              <span key={i} className={`ka-tag${i === 0 ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px" }}>
+                {t}
+              </span>
+            ))
+          )}
         </div>
       </section>
 
@@ -320,20 +343,27 @@ export default async function FashionNewsPage() {
         </div>
       </section>
 
-      {/* Long-form grid — real DB articles + static fallback */}
-      <section style={{ padding: "clamp(48px,8vw,120px) clamp(20px,5vw,64px)" }}>
+      {/* Long-form grid — real DB articles (filtered by the topic tags) + static fallback */}
+      <section id="long-form" style={{ padding: "clamp(48px,8vw,120px) clamp(20px,5vw,64px)", scrollMarginTop: 80 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: 32, marginBottom: 48, borderBottom: "1px solid var(--ka-ink)", flexWrap: "wrap", gap: 16 }}>
           <div>
             <div className="ka-eyebrow" style={{ marginBottom: 8, color: "var(--ka-accent-deep)" }}>N° 03</div>
-            <h2 style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(28px,4vw,48px)", fontStyle: "italic" }}>The week, in long form.</h2>
+            <h2 style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(28px,4vw,48px)", fontStyle: "italic" }}>
+              {topic ? `${topicLabel(topic)}, in long form.` : "The week, in long form."}
+            </h2>
           </div>
+          {topic && (
+            <Link href="/fashion-news#long-form" scroll={false} className="ka-arrow-link" style={{ fontSize: 10 }}>
+              All news <span className="ka-arrow">→</span>
+            </Link>
+          )}
         </div>
         <div>
-          {dbPosts.length > 0 ? dbPosts.map((p, i) => (
+          {dbPosts.length > 0 ? longForm.map((p, i) => (
             <article key={p.slug} className="ka-fn-long-article" style={{ padding: "clamp(28px,4vw,48px) 0", borderBottom: "1px solid var(--ka-line)" }}>
               <div>
                 <div className="ka-card-meta" style={{ marginBottom: 12 }}>
-                  <span style={{ color: "var(--ka-accent-deep)" }}>Fashion News</span> · {shortDate(p.date)} · {readTime(p.body)}
+                  <Link href={p.topic ? `/fashion-news?topic=${p.topic}#long-form` : "/fashion-news#long-form"} style={{ color: "var(--ka-accent-deep)", textDecoration: "none" }}>{topicLabel(p.topic)}</Link> · {shortDate(p.date)} · {readTime(p.body)}
                 </div>
                 <h3 style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(20px,2.5vw,34px)", fontStyle: i % 2 ? "italic" : "normal", lineHeight: 1.15 }}>
                   <Link href={href(p.slug)} style={{ color: "inherit", textDecoration: "none" }}>{p.title}</Link>
