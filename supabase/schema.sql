@@ -117,6 +117,8 @@ create table if not exists fashion_news_pitches (
   article_slug  text,
   created_at    timestamptz default now()
 );
+alter table fashion_news_pitches add column if not exists approved_at timestamptz;
+alter table fashion_news_pitches add column if not exists last_error  text;
 
 -- ── lock everything down (service role bypasses RLS) ─────────────────────────
 alter table posts        enable row level security;

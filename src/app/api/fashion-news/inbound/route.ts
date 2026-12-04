@@ -108,17 +108,20 @@ Rules:
 
   const text = result.content[0].type === "text" ? result.content[0].text.trim() : "";
   try {
-    const parsed = JSON.parse(text) as { approved: number[]; notes: string };
+    // The model sometimes wraps the JSON in a ```json fence: take the object itself.
+    const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+    const parsed = JSON.parse(json) as { approved: number[]; notes: string };
     const validApproved = (parsed.approved ?? []).filter((n) =>
       availablePitchNumbers.includes(n)
     );
     return {
-      approved: validApproved.length > 0 ? validApproved : availablePitchNumbers,
+      // An empty list means she declined them all.
+      approved: validApproved,
       notes: parsed.notes ?? "",
     };
   } catch {
-    // If parsing fails, approve everything
-    return { approved: availablePitchNumbers, notes: text };
+    // If parsing fails, approve everything and pass her own words on as notes.
+    return { approved: availablePitchNumbers, notes: replyText.slice(0, 500) };
   }
 }
 
@@ -188,30 +191,37 @@ export async function POST(request: NextRequest) {
   // 8. Mark approved pitches in DB immediately
   await db
     .from("fashion_news_pitches")
-    .update({ status: "approved", notes: notes || null })
+    .update({ status: "approved", notes: notes || null, approved_at: new Date().toISOString() })
     .eq("batch_date", latestBatchDate)
     .in("pitch_number", approved);
 
-  const approvedPitches = batchPitches.filter((p) => approved.includes(p.pitch_number));
+  // The rows were read before her notes were saved: carry the notes over so
+  // the writer sees them.
+  const approvedPitches = batchPitches
+    .filter((p) => approved.includes(p.pitch_number))
+    .map((p) => ({ ...p, notes: notes || null }));
 
   // 9. Return 200 now so the sender doesn't retry
   const res = NextResponse.json({ ok: true, approved: approved.length });
 
-  // 10. Write and publish each approved article in the background
+  // 10. Write and publish the approved articles in the background, all at
+  //     once, so several articles fit in the function's time limit.
   after(async () => {
-    for (const pitch of approvedPitches) {
-      try {
-        const slug = await writeAndPublish(pitch);
-        console.log(`[fashion-news] Published: ${slug}`);
-      } catch (err) {
-        console.error(`[fashion-news] Failed to write pitch ${pitch.pitch_number}:`, err);
-        // Record the failure so it's visible for retry
-        await db
-          .from("fashion_news_pitches")
-          .update({ notes: `Write failed: ${String(err).slice(0, 200)}` })
-          .eq("id", pitch.id);
-      }
-    }
+    await Promise.allSettled(
+      approvedPitches.map(async (pitch) => {
+        try {
+          const slug = await writeAndPublish(pitch);
+          console.log(`[fashion-news] Published: ${slug}`);
+        } catch (err) {
+          console.error(`[fashion-news] Failed to write pitch ${pitch.pitch_number}:`, err);
+          // Record the failure; the daily publish job retries it.
+          await db
+            .from("fashion_news_pitches")
+            .update({ last_error: String(err).slice(0, 500) })
+            .eq("id", pitch.id);
+        }
+      })
+    );
   });
 
   return res;
