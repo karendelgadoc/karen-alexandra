@@ -168,7 +168,7 @@ function escapeHtml(s: string): string {
 }
 
 function buildEmail(pitches: Pitch[], today: string): { subject: string; html: string; text: string } {
-  const subject = `Fashion news pitches — ${today}`;
+  const subject = `Fashion news pitches - ${today}`;
 
   const htmlItems = pitches
     .map(
