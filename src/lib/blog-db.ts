@@ -320,7 +320,8 @@ export async function getAllFashionNewsPosts(): Promise<BlogPost[]> {
     .select("*")
     .eq("category", "fashion-news")
     .eq("published", true)
-    .order("date", { ascending: false });
+    .order("date", { ascending: false })
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data as DbBlogPost[]).map(toPost);
 }
@@ -333,6 +334,7 @@ export async function getLatestFashionNewsPost(): Promise<BlogPost | null> {
     .eq("category", "fashion-news")
     .eq("published", true)
     .order("date", { ascending: false })
+    .order("created_at", { ascending: false })
     .limit(1);
   if (error) return null;
   const rows = data as DbBlogPost[];
