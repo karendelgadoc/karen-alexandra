@@ -102,16 +102,33 @@ drop trigger if exists photos_updated_at on photos;
 create trigger photos_updated_at before update on photos
   for each row execute function set_updated_at();
 
+-- ── fashion news pitch queue (Sunday scouting → email approval → publish) ──
+create table if not exists fashion_news_pitches (
+  id            uuid primary key default gen_random_uuid(),
+  batch_date    date not null,
+  pitch_number  integer not null,
+  headline      text not null,
+  angle         text not null,
+  why_fit       text not null,
+  sources       text[] not null default '{}',
+  status        text not null default 'pending'
+                check (status in ('pending', 'approved', 'published')),
+  notes         text,
+  article_slug  text,
+  created_at    timestamptz default now()
+);
+
 -- ── lock everything down (service role bypasses RLS) ─────────────────────────
 alter table posts        enable row level security;
 alter table blog_posts   enable row level security;
 alter table page_content enable row level security;
 alter table photos       enable row level security;
+alter table fashion_news_pitches enable row level security;
 
 -- Projects created after 30 May 2026 no longer auto-grant new tables to the
 -- API roles. Grant the server's role explicitly; anon/authenticated get nothing.
 grant usage on schema public to service_role;
-grant select, insert, update, delete on posts, blog_posts, page_content, photos to service_role;
+grant select, insert, update, delete on posts, blog_posts, page_content, photos, fashion_news_pitches to service_role;
 
 -- ── public image bucket ──────────────────────────────────────────────────────
 -- Public = anyone can view images by URL. Only the server (service role) can

@@ -103,6 +103,7 @@ Content is stored in Supabase Postgres (not hardcoded); schema in `supabase/sche
 - `case_studies` — portfolio case studies (`case-study-little-black-shell` fashion, `case-study-lifestyle-traveler` travel)
 - `page_content` — JSON content for each editable page (home, portfolio, about, contact, watch)
 - `photos` — photo library (`/admin/photos`)
+- `fashion_news_pitches` — Sunday fashion-news pitch queue (pending → approved → published)
 - menus, footer and the Madrid calendar cache are rows in `page_content`
 
 Admin panel at `/admin` (Supabase Auth: Google or email link; email must be in `ADMIN_EMAILS`).
@@ -146,6 +147,17 @@ Five-column grid (`grid-template-columns: 2fr 1fr 1fr 1fr 1fr`):
 3. **Work** — Portfolio, Media Kit, Services, Case Studies
 4. **Categories** — Fashion, Travel, Wellness, Lifestyle (filtered journal links)
 5. **Elsewhere** — YouTube, Pinterest, LinkedIn (all `target="_blank"`)
+
+### Fashion News Pipeline
+
+Pitches land in `fashion_news_pitches`. Karen replies to the pitch email; the
+Cloudflare Email Worker (`workers/email-router.js`, deployed by hand in the
+Cloudflare dashboard) posts her reply to `/api/fashion-news/inbound` with an
+`X-Worker-Secret` header that must equal `CLOUDFLARE_WORKER_SECRET` (or a
+Svix-signed Resend webhook via `RESEND_WEBHOOK_SECRET`). Unauthenticated calls
+are refused. Approved pitches are written by `src/lib/fashion-news-writer.ts`
+(Claude) and published straight to `blog_posts` as `fashion-news`. Never commit
+the worker secret: the repository is public.
 
 ### Admin API Routes
 
