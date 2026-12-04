@@ -57,6 +57,22 @@ const FN_MOST_READ = [
   "The Loewe whisper, decoded — twelve looks, read in the order shown.",
 ];
 
+// "2026-12-04" -> "Dec 4"
+function shortDate(ymd: string): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  return Number.isNaN(d.getTime())
+    ? ymd
+    : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
+function readTime(body: string): string {
+  const words = body.replace(/\[![^\]]*\]/g, " ").split(/\s+/).filter(Boolean).length;
+  return `${Math.max(1, Math.round(words / 230))} min`;
+}
+
+// Hero images are shown in fixed frames; crop near the top so faces stay in view.
+const HERO_FIT = { objectFit: "cover", objectPosition: "50% 20%" } as const;
+
 function toRoman(n: number): string {
   const map: [number, string][] = [
     [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"],
@@ -102,6 +118,12 @@ export default async function FashionNewsPage() {
     getMadridCalendarEvents(),
   ]);
   const featuredPost = dbPosts[0] ?? null;
+  // Everything below follows the published articles, newest first, so the
+  // page shifts by itself as new ones are published.
+  const latest = dbPosts.slice(0, 6);
+  const secondary = dbPosts.slice(1, 4);
+  const picks = [...dbPosts.filter((p) => p.featured), ...dbPosts.filter((p) => !p.featured)].slice(0, 5);
+  const href = (slug: string) => `/fashion-news/${slug}`;
 
   const md = madridNow();
   const nextEvent = calendarEvents[0] ?? null;
@@ -146,14 +168,22 @@ export default async function FashionNewsPage() {
           {/* Latest dispatches */}
           <div className="ka-fn-top-col" style={{ borderTop: "1px solid var(--ka-ink)", paddingTop: 20, borderRight: "1px solid var(--ka-line)" }}>
             <div className="ka-eyebrow" style={{ marginBottom: 24, color: "var(--ka-accent-deep)" }}>● Latest dispatches</div>
-            {FN_LATEST.map((it, i) => (
-              <a key={i} href="#" style={{ display: "block", padding: "18px 0", borderBottom: i < FN_LATEST.length - 1 ? "1px solid var(--ka-line)" : "none", textDecoration: "none", color: "inherit" }}>
+            {latest.length > 0 ? latest.map((p, i) => (
+              <Link key={p.slug} href={href(p.slug)} style={{ display: "block", padding: "18px 0", borderBottom: i < latest.length - 1 ? "1px solid var(--ka-line)" : "none", textDecoration: "none", color: "inherit" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--ka-muted)", marginBottom: 8 }}>
+                  <span style={{ color: "var(--ka-accent-deep)" }}>Fashion News</span>
+                  <span>{shortDate(p.date)}</span>
+                </div>
+                <h4 style={{ fontFamily: "var(--ka-display)", fontSize: 18, lineHeight: 1.3, fontStyle: i % 2 ? "normal" : "italic" }}>{p.title}</h4>
+              </Link>
+            )) : FN_LATEST.map((it, i) => (
+              <div key={i} style={{ display: "block", padding: "18px 0", borderBottom: i < FN_LATEST.length - 1 ? "1px solid var(--ka-line)" : "none" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--ka-muted)", marginBottom: 8 }}>
                   <span style={{ color: "var(--ka-accent-deep)" }}>{it.tag}</span>
                   <span>{it.time} ago</span>
                 </div>
                 <h4 style={{ fontFamily: "var(--ka-display)", fontSize: 18, lineHeight: 1.3, fontStyle: i % 2 ? "normal" : "italic" }}>{it.title}</h4>
-              </a>
+              </div>
             ))}
           </div>
 
@@ -163,7 +193,7 @@ export default async function FashionNewsPage() {
               <Link href={`/fashion-news/${featuredPost.slug}`} style={{ display: "block", textDecoration: "none", color: "inherit" }}>
                 {featuredPost.heroImage ? (
                   <div style={{ aspectRatio: "4/3", width: "100%", position: "relative", overflow: "hidden", background: "var(--ka-sand)" }}>
-                    <Image src={featuredPost.heroImage} alt={featuredPost.heroAlt || featuredPost.title} fill style={{ objectFit: "cover" }} sizes="40vw" />
+                    <Image src={featuredPost.heroImage} alt={featuredPost.heroAlt || featuredPost.title} fill style={HERO_FIT} sizes="40vw" />
                   </div>
                 ) : (
                   <div className="ka-img" style={{ aspectRatio: "4/3", width: "100%" }} />
@@ -177,7 +207,7 @@ export default async function FashionNewsPage() {
                 </p>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 32, paddingTop: 20, borderTop: "1px solid var(--ka-line)" }}>
                   <span className="ka-eyebrow">By {featuredPost.authorName ?? "Karen Alexandra"}</span>
-                  <span className="ka-eyebrow">{featuredPost.date}</span>
+                  <span className="ka-eyebrow">{shortDate(featuredPost.date)} · {readTime(featuredPost.body)} read</span>
                 </div>
               </Link>
             ) : (
@@ -199,8 +229,22 @@ export default async function FashionNewsPage() {
           {/* Secondary */}
           <div className="ka-fn-top-col" style={{ borderTop: "1px solid var(--ka-ink)", paddingTop: 20, display: "flex", flexDirection: "column", gap: 36 }}>
             <div className="ka-eyebrow" style={{ color: "var(--ka-accent-deep)" }}>Also this week</div>
-            {FN_SECONDARY.map((it, i) => (
-              <a key={i} href="#" style={{ display: "block", textDecoration: "none", color: "inherit" }}>
+            {secondary.length > 0 ? secondary.map((p, i) => (
+              <Link key={p.slug} href={href(p.slug)} style={{ display: "block", textDecoration: "none", color: "inherit" }}>
+                {p.heroImage ? (
+                  <div style={{ aspectRatio: "4/3", width: "100%", position: "relative", overflow: "hidden", background: "var(--ka-sand)" }}>
+                    <Image src={p.heroImage} alt={p.heroAlt || p.title} fill style={HERO_FIT} sizes="25vw" />
+                  </div>
+                ) : (
+                  <div className="ka-img" style={{ aspectRatio: "4/3", width: "100%" }} />
+                )}
+                <div className="ka-eyebrow" style={{ marginTop: 14, color: "var(--ka-accent-deep)" }}>Fashion News · {readTime(p.body)}</div>
+                <h4 style={{ fontFamily: "var(--ka-display)", fontSize: 22, lineHeight: 1.25, marginTop: 8, fontStyle: i % 2 ? "italic" : "normal" }}>
+                  {p.title}
+                </h4>
+              </Link>
+            )) : FN_SECONDARY.map((it, i) => (
+              <div key={i}>
                 <div className="ka-img" style={{ aspectRatio: "4/3", width: "100%" }}>
                   <span className="ka-img-label">{it.tag}</span>
                 </div>
@@ -208,7 +252,7 @@ export default async function FashionNewsPage() {
                 <h4 style={{ fontFamily: "var(--ka-display)", fontSize: 22, lineHeight: 1.25, marginTop: 8, fontStyle: i % 2 ? "italic" : "normal" }}>
                   {it.title}
                 </h4>
-              </a>
+              </div>
             ))}
           </div>
         </div>
@@ -289,23 +333,25 @@ export default async function FashionNewsPage() {
             <article key={p.slug} className="ka-fn-long-article" style={{ padding: "clamp(28px,4vw,48px) 0", borderBottom: "1px solid var(--ka-line)" }}>
               <div>
                 <div className="ka-card-meta" style={{ marginBottom: 12 }}>
-                  <span style={{ color: "var(--ka-accent-deep)" }}>Fashion News</span> · {p.date}
+                  <span style={{ color: "var(--ka-accent-deep)" }}>Fashion News</span> · {shortDate(p.date)} · {readTime(p.body)}
                 </div>
                 <h3 style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(20px,2.5vw,34px)", fontStyle: i % 2 ? "italic" : "normal", lineHeight: 1.15 }}>
-                  {p.title}
+                  <Link href={href(p.slug)} style={{ color: "inherit", textDecoration: "none" }}>{p.title}</Link>
                 </h3>
                 <p style={{ color: "var(--ka-muted)", fontSize: 14, lineHeight: 1.7, marginTop: 12 }}>{p.excerpt}</p>
-                <Link href={`/fashion-news/${p.slug}`} className="ka-arrow-link" style={{ marginTop: 20, fontSize: 10, display: "inline-flex" }}>
+                <Link href={href(p.slug)} className="ka-arrow-link" style={{ marginTop: 20, fontSize: 10, display: "inline-flex" }}>
                   Read <span className="ka-arrow">→</span>
                 </Link>
               </div>
-              {p.heroImage ? (
-                <div style={{ aspectRatio: i % 2 ? "4/5" : "16/10", position: "relative", overflow: "hidden", background: "var(--ka-sand)" }}>
-                  <Image src={p.heroImage} alt={p.heroAlt || p.title} fill style={{ objectFit: "cover" }} sizes="40vw" />
-                </div>
-              ) : (
-                <div className="ka-img" style={{ aspectRatio: i % 2 ? "4/5" : "16/10" }} />
-              )}
+              <Link href={href(p.slug)} aria-label={p.title} tabIndex={-1} style={{ display: "block" }}>
+                {p.heroImage ? (
+                  <div style={{ aspectRatio: "16/10", position: "relative", overflow: "hidden", background: "var(--ka-sand)" }}>
+                    <Image src={p.heroImage} alt={p.heroAlt || p.title} fill style={HERO_FIT} sizes="40vw" />
+                  </div>
+                ) : (
+                  <div className="ka-img" style={{ aspectRatio: "16/10" }} />
+                )}
+              </Link>
             </article>
           )) : FN_GRID_POSTS.map((p, i) => (
             <article key={i} className="ka-fn-long-article" style={{ padding: "clamp(28px,4vw,48px) 0", borderBottom: "1px solid var(--ka-line)" }}>
@@ -318,7 +364,7 @@ export default async function FashionNewsPage() {
                 </h3>
                 <p style={{ color: "var(--ka-muted)", fontSize: 14, lineHeight: 1.7, marginTop: 12 }}>{p.excerpt}</p>
               </div>
-              <div className="ka-img" style={{ aspectRatio: i % 2 ? "4/5" : "16/10" }}>
+              <div className="ka-img" style={{ aspectRatio: "16/10" }}>
                 <span className="ka-img-label">{p.tag} · {p.date}</span>
               </div>
             </article>
@@ -335,21 +381,29 @@ export default async function FashionNewsPage() {
               Most read, this season.
             </h2>
             <p style={{ fontFamily: "var(--ka-display)", fontStyle: "italic", fontSize: 18, color: "var(--ka-muted)", marginTop: 24, lineHeight: 1.5 }}>
-              The five letters readers returned to — and the ones I&apos;d ask you to begin with.
+              The pieces readers returned to, and the ones to begin with.
             </p>
           </div>
           <div>
-            {FN_MOST_READ.map((t, i) => (
-              <a key={i} href="#" style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", gap: "clamp(16px,2.5vw,32px)", alignItems: "baseline", padding: "28px 0", borderTop: "1px solid var(--ka-ink)", textDecoration: "none", color: "inherit" }}>
-                <span style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(36px,4vw,56px)", fontStyle: "italic", color: "var(--ka-accent-deep)", lineHeight: 1, minWidth: "clamp(40px,5vw,64px)" }}>
-                  0{i + 1}
-                </span>
-                <h4 style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(16px,1.8vw,26px)", fontStyle: i % 2 ? "italic" : "normal", lineHeight: 1.3 }}>
-                  {t}
-                </h4>
-                <span className="ka-eyebrow">Read →</span>
-              </a>
-            ))}
+            {(picks.length > 0 ? picks.map((p) => ({ title: p.title, link: href(p.slug) })) : FN_MOST_READ.map((t) => ({ title: t, link: "" }))).map((it, i) => {
+              const row = (
+                <>
+                  <span style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(36px,4vw,56px)", fontStyle: "italic", color: "var(--ka-accent-deep)", lineHeight: 1, minWidth: "clamp(40px,5vw,64px)" }}>
+                    0{i + 1}
+                  </span>
+                  <h4 style={{ fontFamily: "var(--ka-display)", fontSize: "clamp(16px,1.8vw,26px)", fontStyle: i % 2 ? "italic" : "normal", lineHeight: 1.3 }}>
+                    {it.title}
+                  </h4>
+                  <span className="ka-eyebrow">{it.link ? "Read →" : ""}</span>
+                </>
+              );
+              const style = { display: "grid", gridTemplateColumns: "auto 1fr auto", gap: "clamp(16px,2.5vw,32px)", alignItems: "baseline", padding: "28px 0", borderTop: "1px solid var(--ka-ink)", textDecoration: "none", color: "inherit" } as const;
+              return it.link ? (
+                <Link key={i} href={it.link} style={style}>{row}</Link>
+              ) : (
+                <div key={i} style={style}>{row}</div>
+              );
+            })}
           </div>
         </div>
       </section>
