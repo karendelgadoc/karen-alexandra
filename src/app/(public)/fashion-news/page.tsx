@@ -267,31 +267,6 @@ export default async function FashionNewsPage({
         </div>
       </section>
 
-      {/* Tags row */}
-      <section style={{ padding: "20px clamp(20px,5vw,64px)", borderBottom: "1px solid var(--ka-line)", display: "flex", alignItems: "center", gap: 20, overflowX: "auto" }}>
-        <span className="ka-eyebrow" style={{ flex: "0 0 auto" }}>Read by topic →</span>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {dbPosts.length > 0 ? (
-            <>
-              <Link href="/fashion-news#long-form" scroll={false} className={`ka-tag${!topic ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px", textDecoration: "none" }}>
-                All news
-              </Link>
-              {usedTopics.map((t) => (
-                <Link key={t.slug} href={`/fashion-news?topic=${t.slug}#long-form`} scroll={false} className={`ka-tag${topic === t.slug ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px", textDecoration: "none" }}>
-                  {t.label}
-                </Link>
-              ))}
-            </>
-          ) : (
-            FN_TAGS.map((t, i) => (
-              <span key={i} className={`ka-tag${i === 0 ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px" }}>
-                {t}
-              </span>
-            ))
-          )}
-        </div>
-      </section>
-
       {/* Calendar */}
       <section style={{ padding: "clamp(48px,7vw,96px) clamp(20px,5vw,64px)", borderBottom: "1px solid var(--ka-line)", background: "var(--ka-bg-soft)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "end", marginBottom: 56, paddingBottom: 24, borderBottom: "1px solid var(--ka-ink)", flexWrap: "wrap", gap: 16 }}>
@@ -339,6 +314,31 @@ export default async function FashionNewsPage({
               </a>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Tags row */}
+      <section style={{ padding: "20px clamp(20px,5vw,64px)", borderBottom: "1px solid var(--ka-line)", display: "flex", alignItems: "center", gap: 20, overflowX: "auto" }}>
+        <span className="ka-eyebrow" style={{ flex: "0 0 auto" }}>Read by topic →</span>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {dbPosts.length > 0 ? (
+            <>
+              <Link href="/fashion-news#long-form" scroll={false} className={`ka-tag${!topic ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px", textDecoration: "none" }}>
+                All news
+              </Link>
+              {usedTopics.map((t) => (
+                <Link key={t.slug} href={`/fashion-news?topic=${t.slug}#long-form`} scroll={false} className={`ka-tag${topic === t.slug ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px", textDecoration: "none" }}>
+                  {t.label}
+                </Link>
+              ))}
+            </>
+          ) : (
+            FN_TAGS.map((t, i) => (
+              <span key={i} className={`ka-tag${i === 0 ? " ka-tag-active" : ""}`} style={{ fontSize: 9, padding: "5px 12px" }}>
+                {t}
+              </span>
+            ))
+          )}
         </div>
       </section>
 
