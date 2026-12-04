@@ -34,12 +34,15 @@ The article is **two things at once**, and they must coexist without jarring:
 - Use third person for the brand: "Dior unveiled," "Hermès extended," "the house positions."
 - Crisp, declarative sentences. No hedging.
 
-**2. Karen's personal editorial voice** (closer to a magazine essay):
-- First-person sparingly and precisely — one or two anchored personal observations, not a running diary.
-- Observational and cultural, not enthusiastic. Karen has *perspective*, not *excitement*.
-- Literary sentence construction: layered, building, with the payoff at the end of the clause — not front-loaded.
+**2. The site's editorial voice** (closer to a magazine essay):
+- Observational and cultural, not enthusiastic. The article has *perspective*, not *excitement*.
+- Literary sentence construction: layered, building, with the payoff at the end of the clause, not front-loaded.
 - Never sounds like a press release, a brand email, or a sponsored Instagram caption.
-- The "I find this…" or "I have thought about…" move: stating a position with quiet confidence, not hedging.
+- Positions are stated with quiet confidence as observations about the subject ("The move reads as…", "The choice is revealing because…"), never as a personal opinion.
+
+**Hard rules (Karen's standing instructions, no exceptions):**
+- **Never first person.** Fashion news is never written as Karen and never presents her point of view: no "I", "me", "my", "I find", "in my view", "from my perspective", and no "we" or "our". Don't attribute the writing or opinions to her. Reader-voice FAQ questions ("Where can I buy…?") are fine.
+- **Never use the em dash (—)** anywhere in the article: title, excerpt, body, block text, captions, SEO fields, FAQ. It reads as AI-written. Use a comma, colon, semicolon, parentheses or a new sentence instead, and don't substitute a spaced hyphen.
 
 ---
 
@@ -68,12 +71,12 @@ Common traps to watch:
 - Never use: "game-changer," "revolutionary," "groundbreaking," "must-have," "iconic" (unless citing a brand's own historical vocabulary), "we," "you" (in body text), or rhetorical questions.
 - American English throughout.
 
-**Voice calibration example** (from the Dior article — this is the register):
-> "When Christian Dior opened his salon on Avenue Montaigne in 1947, the gesture was more than commercial. It was architectural — the construction of a world in which dressing was treated as an act of consequence."
+**Voice calibration example** (adapted from the Dior article; this is the register):
+> "When Christian Dior opened his salon on Avenue Montaigne in 1947, the gesture was more than commercial. It was architectural: the construction of a world in which dressing was treated as an act of consequence."
 
-> "Dior's move is sophisticated because it does not treat this as adjacency. The Haute Wellness line is not branded merchandise in couture colors. It is the application of the house's complete design grammar — the cannage motif, the blue and ivory palette, the gold thread, the material standards — to a new set of objects."
+> "Dior's move is sophisticated because it does not treat this as adjacency. The Haute Wellness line is not branded merchandise in couture colors. It is the application of the house's complete design grammar (the cannage motif, the blue and ivory palette, the gold thread, the material standards) to a new set of objects."
 
-> "I find this evolution both commercially intelligent and aesthetically appropriate."
+> "The evolution is both commercially intelligent and aesthetically appropriate."
 
 ---
 
@@ -89,8 +92,8 @@ The opening must not begin with the news. Begin with context, history, or a cult
 ### 2. A thematic analysis section (## heading)
 1–2 paragraphs analyzing the cultural or industry logic behind the move. Why now? What trend, generation, or value shift made this possible or necessary? Use data where available (market size, demographic statistics) but embed it in prose, not bullet points. This is the Business of Fashion layer — authoritative, informed, specific.
 
-### 3. A personal perspective section or continuation (may blend with #2)
-1–2 paragraphs where Karen's voice becomes more prominent — a specific observation about what this means aesthetically or culturally, what it signals for the industry. This is where "I find…" or "I have thought about…" can appear. Keep it to one clear personal stake; don't overload with first-person.
+### 3. An interpretation section or continuation (may blend with #2)
+1–2 paragraphs with the article's distilled position: a specific observation about what this means aesthetically or culturally, and what it signals for the industry. Stated as an observation about the subject, never in first person.
 
 ### 4. A second thematic section (## heading — different angle)
 Usually the brand's strategy or distribution approach — how they're going to market with this, what makes it different from previous moves. For example: the experiential marketing angle, the hotel/spa distribution, the collaboration structure, the pricing architecture. This should reveal something non-obvious about the brand's playbook.
@@ -110,7 +113,7 @@ Use the project's rich blocks to create editorial rhythm. Minimum: 1 `[!HIGHLIGH
 | Block | When to use |
 |-------|-------------|
 | `[!HIGHLIGHT label="..." text="..."]` | Lift a thesis sentence out of the body. Label is the eyebrow (2–4 words). Use once near the top of the analysis section, once near the experiential/strategy section. |
-| `[!QUOTE text="..."]` | A single stand-alone observation — Karen's most distilled take, or the most striking factual reframe. Use once, mid-article. |
+| `[!QUOTE text="..."]` | A single stand-alone observation: the article's most distilled take, or the most striking factual reframe. Use once, mid-article. |
 | `[!IMG src="..." alt="..." caption="..."]` | Full-width editorial image. Use after the opening section and again in the strategy section. Caption format: `Image: © [Brand Name], via [Publication Name]` |
 | `[!GRID src="..." alt="..." text="..."]` | Image right, text left. Use for a specific product detail or close-up with a short editorial note in the text column. No double quotes inside `text="..."`. |
 | `[!GRID-LEFT src="..." alt="..." text="..."]` | Image left, text right. Same rules as [!GRID]. Alternate layouts for visual variety. |
@@ -179,7 +182,8 @@ All fields must be populated before `published = true`.
 - **Excessive enthusiasm.** If you find yourself writing "stunning," "breathtaking," or "incredible," delete and describe the specific thing instead.
 - **Rhetorical questions.** "But what does this really mean?" — no. State the meaning.
 - **Summary closings.** Never end with "In summary, [brand] has proven once again that…" End on a specific image, a restatement at a higher register, or a quiet provocation.
-- **Overloading first-person.** Karen's voice appears in precise, well-chosen moments — not throughout. One or two "I find…" or "I have thought about…" moves per article, maximum.
+- **Any first person.** No "I find…", "I have thought about…", "my", "we" or "our". The article never speaks as Karen.
+- **Any em dash (—).** Rewrite the sentence with a comma, colon, parentheses or a full stop.
 - **Treating every brand move as historic.** Fashion houses make moves constantly. Calibrate: is this a strategic shift (worth analysis), a product launch (worth reporting + light POV), or marketing noise (not worth a full article)?
 - **Bullet-point body sections.** Body prose is continuous. Reserve lists for the FAQ block or the availability line only.
 - **Vague cultural claims.** "Wellness is everywhere now" is not a sentence. "The Global Wellness Institute values the wellness economy at over $6 trillion" is.
@@ -238,7 +242,8 @@ Then confirm it is live: `https://karenalexandra.com/journal/[slug]` (pages refr
 - [ ] Opens with history/context, not the news announcement
 - [ ] News facts are specific: date, price, designer, product names, distribution
 - [ ] Two distinct thematic sections (##) with different angles
-- [ ] "I find…" or personal position appears exactly once or twice — never more
+- [ ] No first person anywhere ("I", "me", "my", "we", "our"), except reader-voice FAQ questions
+- [ ] No em dash (—) anywhere: search the title, excerpt, body, captions, SEO fields and FAQ
 - [ ] At least 1 `[!HIGHLIGHT]`, 1 `[!QUOTE]`, 2 `[!IMG]` or `[!GRID]` blocks, 1 `[!RULE]`
 - [ ] 3–4 images with `Image: © [Brand], via [Publication]` captions
 - [ ] New image domains added to `next.config.ts` CSP and `remotePatterns`

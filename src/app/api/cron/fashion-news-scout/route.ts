@@ -70,7 +70,7 @@ const SUBMIT_TOOL: Anthropic.Beta.BetaTool = {
             sources: {
               type: "array",
               items: { type: "string" },
-              description: "2–4 URLs of articles you actually found in search results, editorial outlets preferred",
+              description: "2–4 URLs of specific articles about this story that you found in search results (never a section, topic or home page), editorial outlets preferred",
             },
           },
           required: ["headline", "angle", "why_fit", "sources"],
@@ -115,7 +115,7 @@ About the site: Karen Alexandra writes luxury fashion news as a hybrid of Busine
 Already published recently (do not pitch these again):
 ${recentTitles.length ? recentTitles.map((t) => `- ${t}`).join("\n") : "- (none)"}
 
-Search the web for news from the past seven days. Prefer stories with a real angle beyond the announcement and with coverage from at least two editorial outlets (Business of Fashion, WWD, Vogue, Dazed, Hypebeast, The Guardian, Financial Times, Surface, Wallpaper and similar). Only cite URLs that appeared in your search results.
+Search the web for news from the past seven days. Prefer stories with a real angle beyond the announcement and with coverage from at least two editorial outlets (Business of Fashion, WWD, Vogue, Dazed, Hypebeast, The Guardian, Financial Times, Surface, Wallpaper and similar). Only cite URLs that appeared in your search results, and only links to articles about that specific story, never section, topic or home pages.
 
 When you have your picks, call submit_pitches once with them.`,
     },

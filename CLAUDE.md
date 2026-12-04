@@ -165,6 +165,12 @@ are refused. Approved pitches are written by `src/lib/fashion-news-writer.ts`
 (Claude) and published straight to `blog_posts` as `fashion-news`. Never commit
 the worker secret: the repository is public.
 
+**Fashion-news writing rules (Karen's standing instructions):** articles are never
+written in first person or as Karen's point of view (no "I find…", "my", "we"), and
+never use the em dash (—). The writer checks both and sends a draft back for
+correction (`ruleViolations()` in `fashion-news-writer.ts`); the
+`.claude/skills/fashion-news` skill states them too.
+
 ### Admin API Routes
 
 All under `/api/admin/*`, all require a valid `admin_session` cookie (set via `/api/auth/set-session`).
