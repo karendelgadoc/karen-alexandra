@@ -150,7 +150,12 @@ Five-column grid (`grid-template-columns: 2fr 1fr 1fr 1fr 1fr`):
 
 ### Fashion News Pipeline
 
-Pitches land in `fashion_news_pitches`. Karen replies to the pitch email; the
+Every Sunday at 08:00 UTC the Vercel cron `/api/cron/fashion-news-scout` (needs
+`CRON_SECRET`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`) has Claude search the week's
+luxury fashion news, saves 3–5 pitches in `fashion_news_pitches` and emails them to
+Karen with reply-to `pitches@karenalexandra.com`. Run it by hand with
+`curl -H "Authorization: Bearer $CRON_SECRET" https://karenalexandra.com/api/cron/fashion-news-scout`
+(`?force=1` replaces today's batch). Karen replies to the pitch email; the
 Cloudflare Email Worker (`workers/email-router.js`, deployed by hand in the
 Cloudflare dashboard) posts her reply to `/api/fashion-news/inbound` with an
 `X-Worker-Secret` header that must equal `CLOUDFLARE_WORKER_SECRET` (or a

@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/madrid-events",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/fashion-news-scout",
+      "schedule": "0 8 * * 0"
     }
   ]
 }
