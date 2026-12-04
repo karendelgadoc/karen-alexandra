@@ -189,8 +189,13 @@ function attr(block: string, name: string): string {
   return block.match(new RegExp(`${name}="([^"]*)"`))?.[1] ?? "";
 }
 
+// Alt text and captions follow the article rules too: no em dash.
+function noDash(s: string): string {
+  return s.replace(/\s*—\s*/g, ", ");
+}
+
 function clean(s: string): string {
-  return s.replace(/"/g, "'").replace(/[[\]]/g, "");
+  return noDash(s).replace(/"/g, "'").replace(/[[\]]/g, "");
 }
 
 /**
@@ -243,5 +248,5 @@ export async function prepareArticleImages(opts: {
   }
   body = body.replace(/\n{3,}/g, "\n\n").trim();
 
-  return { hero: hero ?? "", heroAlt: hero ? choice.hero_alt : "", body };
+  return { hero: hero ?? "", heroAlt: hero ? noDash(choice.hero_alt) : "", body };
 }
