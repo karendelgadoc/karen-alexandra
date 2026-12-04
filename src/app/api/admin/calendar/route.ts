@@ -4,7 +4,7 @@ import { getMadridAutoEvents, getMadridManualEvents, saveMadridManualEvents } fr
 
 // GET — returns { auto, manual } so the admin UI can display both
 export async function GET(req: NextRequest) {
-  const guard = requireAdmin(req);
+  const guard = await requireAdmin(req);
   if (guard) return guard;
 
   const [auto, manual] = await Promise.all([
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
 
 // POST — add a manually curated event
 export async function POST(req: NextRequest) {
-  const guard = requireAdmin(req);
+  const guard = await requireAdmin(req);
   if (guard) return guard;
 
   const body = await req.json().catch(() => null);
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
 // DELETE ?id=xxx — remove a manually curated event
 export async function DELETE(req: NextRequest) {
-  const guard = requireAdmin(req);
+  const guard = await requireAdmin(req);
   if (guard) return guard;
 
   const id = new URL(req.url).searchParams.get("id");

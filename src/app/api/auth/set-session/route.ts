@@ -1,15 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/supabase";
-
-// Allowlist of admin email addresses. Comma-separated via env var ADMIN_EMAILS.
-// Falls back to Karen's known addresses so a missing env var fails closed in dev too.
-const ADMIN_EMAILS = (
-  process.env.ADMIN_EMAILS ??
-  "karendelgadoc2@gmail.com,delgado.alexandra.karen@gmail.com"
-)
-  .split(",")
-  .map((s) => s.trim().toLowerCase())
-  .filter(Boolean);
+import { ADMIN_COOKIE, SESSION_MAX_AGE, adminEmails, createAdminSession } from "@/lib/admin-session";
 
 export async function POST(request: NextRequest) {
   let token: string;
@@ -32,39 +23,43 @@ export async function POST(request: NextRequest) {
     const { data, error } = await getServerClient().auth.getUser(token);
     if (error || !data?.user?.email) {
       console.error("[set-session] getUser failed", { error: error?.message, hasUser: !!data?.user });
-      return NextResponse.json(
-        { error: `Token verification failed: ${error?.message ?? "no user returned"}` },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Sign-in could not be verified" }, { status: 401 });
     }
     userEmail = String(data.user.email).toLowerCase();
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[set-session] verification threw", msg);
-    return NextResponse.json(
-      { error: `Could not verify token: ${msg}` },
-      { status: 401 }
-    );
+    return NextResponse.json({ error: "Sign-in could not be verified" }, { status: 401 });
   }
 
   // Email allowlist — even a valid Google sign-in must match an admin email
-  if (!userEmail || !ADMIN_EMAILS.includes(userEmail)) {
-    console.warn("[set-session] email not on allowlist", { userEmail, allowlist: ADMIN_EMAILS });
+  if (!userEmail || !adminEmails().includes(userEmail)) {
+    console.warn("[set-session] email not on allowlist");
     return NextResponse.json(
-      { error: `Account ${userEmail ?? "(unknown)"} is not on the admin allowlist. Allowed: ${ADMIN_EMAILS.join(", ")}` },
+      { error: `Account ${userEmail ?? "(unknown)"} is not an admin` },
       { status: 403 }
     );
+  }
+
+  // The cookie holds our own signed session, never the Supabase token, and is
+  // checked on every admin request (admin-session.ts).
+  let session: string;
+  try {
+    session = await createAdminSession(userEmail);
+  } catch {
+    console.error("[set-session] no session signing key configured");
+    return NextResponse.json({ error: "Admin sign-in is not configured" }, { status: 500 });
   }
 
   const response = NextResponse.json({ ok: true });
 
   // HttpOnly: JS cannot read (XSS-safe). Secure: HTTPS only in prod.
   // SameSite=Lax: blocks cross-site state-changing requests.
-  response.cookies.set("admin_session", token, {
+  response.cookies.set(ADMIN_COOKIE, session, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    maxAge: SESSION_MAX_AGE,
     path: "/",
   });
 
@@ -74,6 +69,6 @@ export async function POST(request: NextRequest) {
 // Logout. The cookie is HttpOnly, so client JS cannot clear it itself.
 export async function DELETE() {
   const response = NextResponse.json({ ok: true });
-  response.cookies.set("admin_session", "", { httpOnly: true, path: "/", maxAge: 0 });
+  response.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, path: "/", maxAge: 0 });
   return response;
 }

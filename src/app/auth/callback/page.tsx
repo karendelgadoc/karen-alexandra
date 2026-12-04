@@ -61,7 +61,7 @@ export default function AuthCallbackPage() {
           // ignore — keep status-code message
         }
         if (res.status === 403) {
-          setError(`Not authorized: ${serverMsg}. Your Google account email isn't on the admin allowlist.`);
+          setError(`Not authorized: ${serverMsg}.`);
         } else if (res.status === 401) {
           setError(`Token rejected by server: ${serverMsg}. The access token may have expired.`);
         } else {
