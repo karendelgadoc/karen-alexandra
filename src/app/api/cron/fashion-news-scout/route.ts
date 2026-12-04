@@ -8,7 +8,7 @@ import { getServerClient } from "@/lib/supabase";
 // Vercel cron (vercel.json, Sundays). Claude searches the past week's luxury
 // fashion news, picks 3–5 stories that suit the site, saves them as pending
 // rows in fashion_news_pitches and emails them to Karen. She replies to
-// pitches@karenalexandra.com; /api/fashion-news/inbound reads the reply and
+// studio@karenalexandra.com; the email worker passes it to /api/fashion-news/inbound, which reads it and
 // writes the approved articles.
 //
 // Protected by CRON_SECRET (Vercel sends it as "Authorization: Bearer …").
@@ -24,7 +24,7 @@ export const maxDuration = 300;
 const MODEL = "claude-opus-5-5";
 const FROM_ADDRESS = "Karen Alexandra <studio@karenalexandra.com>";
 const TO_ADDRESS = "karendelgadoc2@gmail.com";
-const REPLY_TO = "pitches@karenalexandra.com";
+const REPLY_TO = "studio@karenalexandra.com";
 
 interface Pitch {
   headline: string;

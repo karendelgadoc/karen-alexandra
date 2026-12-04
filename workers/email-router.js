@@ -1,8 +1,17 @@
-// Cloudflare Email Worker — pitches@karenalexandra.com
-// Receives Karen's approval replies and calls the fashion-news inbound webhook.
-// Deploy via Cloudflare dashboard → Workers & Pages → Create Worker → paste this.
-// Set the Worker's secret WORKER_SECRET to the same value as CLOUDFLARE_WORKER_SECRET
-// in Vercel. Never write the value into this file: the repository is public.
+// Cloudflare Email Worker for studio@karenalexandra.com
+//
+// Email Routing sends studio@ to this worker, which:
+//   1. forwards every message to Karen's Gmail (studio@ keeps working as an inbox);
+//   2. when Karen replies to a Sunday "Fashion news pitches" email, also posts
+//      her reply to the site, which writes the pitches she approved.
+//
+// Secret WORKER_SECRET must equal CLOUDFLARE_WORKER_SECRET in Vercel. Never write
+// the value into this file: the repository is public.
+// Deploy: workers/wrangler.toml (`npx wrangler deploy -c workers/wrangler.toml`).
+
+const FORWARD_TO = "karendelgadoc2@gmail.com";
+const KAREN = "karendelgadoc2@gmail.com";
+const INBOUND_URL = "https://karenalexandra.com/api/fashion-news/inbound";
 
 function extractPlainText(raw) {
   // Handle multipart: find text/plain section
@@ -23,38 +32,36 @@ function extractPlainText(raw) {
 
 export default {
   async email(message, env) {
-    // Only process emails from Karen's Gmail
-    if (!message.from.includes("karendelgadoc2@gmail.com")) return;
+    const subject = message.headers.get("subject") ?? "";
+    const isPitchReply =
+      message.from.toLowerCase().includes(KAREN) && /fashion news pitches/i.test(subject);
 
-    // Read raw email bytes
-    const reader = message.raw.getReader();
-    const chunks = [];
-    let result = await reader.read();
-    while (!result.done) {
-      chunks.push(result.value);
-      result = await reader.read();
+    // Read the raw message first: forward() and the body stream can't both
+    // consume it, so take a copy before forwarding.
+    let raw = "";
+    if (isPitchReply) {
+      raw = await new Response(message.raw).text();
     }
-    const total = chunks.reduce((s, c) => s + c.length, 0);
-    const bytes = new Uint8Array(total);
-    let pos = 0;
-    for (const c of chunks) { bytes.set(c, pos); pos += c.length; }
-    const raw = new TextDecoder().decode(bytes);
 
-    const text = extractPlainText(raw);
+    // Karen's own approval replies don't need to land back in her inbox.
+    if (!isPitchReply) {
+      await message.forward(env.FORWARD_TO || FORWARD_TO);
+      return;
+    }
 
-    await fetch("https://karenalexandra.com/api/fashion-news/inbound", {
+    const res = await fetch(INBOUND_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Worker-Secret": env.WORKER_SECRET,
       },
       body: JSON.stringify({
-        data: {
-          from: message.from,
-          to: message.to,
-          text,
-        },
+        data: { from: message.from, to: message.to, text: extractPlainText(raw) },
       }),
     });
+    if (!res.ok) {
+      // Let Karen know rather than failing silently.
+      message.setReject(`Approval not received by the site (HTTP ${res.status}). Please try again later.`);
+    }
   },
 };

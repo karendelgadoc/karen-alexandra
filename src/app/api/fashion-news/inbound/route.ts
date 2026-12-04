@@ -9,7 +9,7 @@ import { writeAndPublish, type FashionNewsPitch } from "@/lib/fashion-news-write
 // ── Inbound email webhook ──────────────────────────────────────────────────────
 // Karen replies "approved" (or "1 and 3") to the Sunday pitch email.
 // A Cloudflare Email Worker (workers/email-router.js) receives the reply at
-// pitches@karenalexandra.com and calls this endpoint with an X-Worker-Secret
+// studio@karenalexandra.com and calls this endpoint with an X-Worker-Secret
 // header that must equal CLOUDFLARE_WORKER_SECRET. A Resend/Svix-signed
 // webhook (RESEND_WEBHOOK_SECRET) is accepted as an alternative.
 // Every request must pass one of the two checks: this route publishes
