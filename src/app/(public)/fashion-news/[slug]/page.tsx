@@ -89,7 +89,8 @@ export default async function FashionNewsPostPage({ params }: Props) {
 
       {post.heroImage && (
         <section style={{ aspectRatio: "16/7", position: "relative", overflow: "hidden", background: "var(--ka-sand)" }}>
-          <Image src={post.heroImage} alt={post.heroAlt} fill style={{ objectFit: "cover" }} priority sizes="100vw" />
+          {/* The hero is a wide 16:7 strip: crop from near the top so a portrait keeps the face in view. */}
+          <Image src={post.heroImage} alt={post.heroAlt} fill style={{ objectFit: "cover", objectPosition: "50% 20%" }} priority sizes="100vw" />
         </section>
       )}
 

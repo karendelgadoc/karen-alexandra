@@ -17,7 +17,7 @@ const BROWSER_UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const MAX_BYTES = 3_500_000; // stays under the API's 5 MB base64 image limit
 const MIN_BYTES = 15_000; // smaller is an icon, avatar or thumbnail
-const MAX_CANDIDATES = 8;
+const MAX_CANDIDATES = 10;
 const MODEL = "claude-opus-5-5";
 
 type MediaType = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
@@ -46,6 +46,94 @@ export function isJunkImage(url: string): boolean {
 
 function decodeEntities(s: string): string {
   return s.replace(/&amp;/g, "&").replace(/&#0?38;/g, "&");
+}
+
+export const BROWSER_HEADERS = {
+  "User-Agent": BROWSER_UA,
+  Accept: "text/html,application/xhtml+xml",
+  "Accept-Language": "en",
+};
+
+const COVERAGE_TOOL: Anthropic.Beta.BetaTool = {
+  name: "submit_coverage",
+  description: "Submit the articles found about this story.",
+  strict: true,
+  input_schema: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      urls: {
+        type: "array",
+        items: { type: "string" },
+        description: "Up to 6 URLs of articles reporting this specific story, taken from the search results",
+      },
+    },
+    required: ["urls"],
+  },
+};
+
+/**
+ * Searches the web for press coverage of a story: the editorial articles
+ * whose lead photos are the best images for it (the same step the
+ * fashion-news skill takes by hand). Returns article URLs, best first.
+ */
+export async function findCoverage(story: { title: string; excerpt: string }): Promise<string[]> {
+  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+  const messages: Anthropic.Beta.BetaMessageParam[] = [
+    {
+      role: "user",
+      content: `Find press coverage of this luxury fashion news story, so that its photographs can illustrate an article about it.
+
+Title: ${story.title}
+Summary: ${story.excerpt}
+
+Search the web and pick up to 6 articles from fashion, business or regional press that report this specific story. Prefer articles likely to carry press or editorial photographs of the people, products, venue or show involved (for example FashionUnited, The Impression, WWD, Vogue, Dazed, W Magazine, Hypebeast, Wallpaper, Reuters coverage, local press for a venue). Never a section, topic, tag or home page. Only use URLs that appeared in your search results. Then call submit_coverage once.`,
+    },
+  ];
+
+  try {
+    for (let round = 0; round < 3; round++) {
+      const res = await anthropic.beta.messages.create({
+        model: MODEL,
+        max_tokens: 4000,
+        output_config: { effort: "low" },
+        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 4 }, COVERAGE_TOOL],
+        messages,
+      });
+      if (res.stop_reason === "refusal") return [];
+      const submit = res.content.find(
+        (b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use" && b.name === "submit_coverage"
+      );
+      if (submit) {
+        const urls = (submit.input as { urls?: unknown }).urls;
+        return Array.isArray(urls)
+          ? [...new Set(urls.filter((u): u is string => typeof u === "string" && /^https?:\/\//.test(u)))].slice(0, 6)
+          : [];
+      }
+      messages.push({ role: "assistant", content: res.content });
+      if (res.stop_reason !== "pause_turn") {
+        messages.push({ role: "user", content: "Please call submit_coverage now." });
+      }
+    }
+  } catch (err) {
+    console.error("[fashion-news-images] coverage search failed:", err);
+  }
+  return [];
+}
+
+/** The lead photo (og:image) of each page, in order. */
+export async function leadPhotos(pages: string[]): Promise<string[]> {
+  const found = await Promise.all(
+    pages.map(async (url) => {
+      try {
+        const res = await fetch(url, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(12000) });
+        return res.ok ? ogImageFrom(await res.text(), url) : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  return [...new Set(found.filter((u): u is string => !!u))];
 }
 
 export function ogImageFrom(html: string, pageUrl: string): string | null {
@@ -143,6 +231,7 @@ Summary: ${article.excerpt}
 Rules:
 - Use an image only if it clearly shows this story's subject: the brand, its designer or executive named in the story, its collection, products, store or show. An image of a different brand, an unrelated runway, a magazine cover, a logo, a chart, a screenshot of a web page or an author photo is never acceptable.
 - Prefer editorial photographs with good resolution.
+- The hero is shown as a wide 16:7 strip, cropped near the top: prefer a landscape image for it. A portrait works only if the face or subject is in the upper part of the frame.
 - Choosing no image is better than choosing an unrelated one.
 - Each image may be used once. Captions credit the publication the image came from (its web address is given).
 

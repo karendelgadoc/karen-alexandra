@@ -1,7 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { revalidatePath } from "next/cache";
 import { getServerClient } from "@/lib/supabase";
-import { isJunkImage, ogImageFrom, prepareArticleImages } from "@/lib/fashion-news-images";
+import {
+  BROWSER_HEADERS,
+  findCoverage,
+  isJunkImage,
+  leadPhotos,
+  ogImageFrom,
+  prepareArticleImages,
+} from "@/lib/fashion-news-images";
 
 export interface FashionNewsPitch {
   id: string;
@@ -119,12 +126,7 @@ async function fetchSource(
   url: string
 ): Promise<{ text: string; images: string[]; ogImage: string | null }> {
   try {
-    const res = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-      },
-      signal: AbortSignal.timeout(12000),
-    });
+    const res = await fetch(url, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(12000) });
     if (!res.ok) return { text: "", images: [], ogImage: null };
     const html = await res.text();
     return {
@@ -295,15 +297,22 @@ Call publish_fashion_news_article with the completed article and all required fi
     throw new Error(`Article still breaks the voice rules: ${problems.join(" ")}`);
   }
 
-  // 4. Pick images that show this story, copy them into the site's own
-  //    storage (no hotlinking) and fill the article's image blocks
+  // 4. Images, the way the fashion-news skill finds them: search for press
+  //    coverage of the story and take each article's lead photo, then the
+  //    sources' own photos. Claude keeps only images that show the story;
+  //    they are copied into the site's own storage (no hotlinking) and fill
+  //    the article's image blocks.
+  const coverage = (await findCoverage({ title: article.title, excerpt: article.excerpt })).filter(
+    (u) => !pitch.sources.includes(u)
+  );
+  const coverageLeads = await leadPhotos(coverage);
   const images = await prepareArticleImages({
     slug: article.slug,
     title: article.title,
     excerpt: article.excerpt,
     body: article.body,
-    candidateUrls: [...uniqueLead, ...uniqueImages],
-    referer: pitch.sources[0],
+    candidateUrls: [...coverageLeads, ...uniqueLead, ...uniqueImages],
+    referer: coverage[0] ?? pitch.sources[0],
   });
   article.hero_image = images.hero;
   article.hero_alt = images.heroAlt;

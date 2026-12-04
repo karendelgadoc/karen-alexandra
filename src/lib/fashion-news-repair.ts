@@ -1,31 +1,12 @@
 import { revalidatePath } from "next/cache";
 import { getServerClient } from "@/lib/supabase";
-import { ogImageFrom, prepareArticleImages } from "@/lib/fashion-news-images";
+import { findCoverage, leadPhotos, prepareArticleImages } from "@/lib/fashion-news-images";
 
 // Fixes recent fashion-news posts whose images still point at other sites
 // (written before images were chosen and copied into storage). Candidates are
-// the lead photos of the pitch's source articles plus the post's current
-// images; only those that show the story are kept, copied into storage.
-
-async function leadPhotos(sources: string[]): Promise<string[]> {
-  const out: string[] = [];
-  for (const url of sources.slice(0, 4)) {
-    try {
-      const res = await fetch(url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
-        },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!res.ok) continue;
-      const og = ogImageFrom(await res.text(), url);
-      if (og && !out.includes(og)) out.push(og);
-    } catch {
-      // skip unreachable sources
-    }
-  }
-  return out;
-}
+// the lead photos of press coverage of the story (found by web search), of
+// the pitch's sources, and the post's current images; only those that show
+// the story are kept, copied into storage.
 
 const IMAGE_SRC_RE = /\[!(?:IMG|GRID-LEFT|GRID)\b[^\]]*src="([^"]+)"/g;
 
@@ -56,7 +37,10 @@ export async function repairFashionNewsImages(maxPosts = 6): Promise<string[]> {
         .eq("article_slug", post.slug)
         .maybeSingle();
       const sources = (pitch?.sources as string[] | undefined) ?? [];
-      const leads = await leadPhotos(sources);
+      const coverage = (await findCoverage({ title: post.title, excerpt: post.excerpt })).filter(
+        (u) => !sources.includes(u)
+      );
+      const leads = await leadPhotos([...coverage, ...sources.slice(0, 4)]);
 
       const images = await prepareArticleImages({
         slug: post.slug,
@@ -64,7 +48,7 @@ export async function repairFashionNewsImages(maxPosts = 6): Promise<string[]> {
         excerpt: post.excerpt,
         body: post.body,
         candidateUrls: [...leads, post.hero_image, ...post.bodyImages].filter(foreign),
-        referer: sources[0],
+        referer: coverage[0] ?? sources[0],
       });
 
       const { error } = await db
