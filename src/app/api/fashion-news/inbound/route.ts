@@ -9,7 +9,7 @@ import { writeAndPublish, type FashionNewsPitch } from "@/lib/fashion-news-write
 // ── Inbound email webhook ──────────────────────────────────────────────────────
 // Karen replies "approved" (or "1 and 3") to the Sunday pitch email.
 // A Cloudflare Email Worker (workers/email-router.js) receives the reply at
-// pitches@karenalexandra.com and calls this endpoint with an X-Worker-Secret
+// studio@karenalexandra.com and calls this endpoint with an X-Worker-Secret
 // header that must equal CLOUDFLARE_WORKER_SECRET. A Resend/Svix-signed
 // webhook (RESEND_WEBHOOK_SECRET) is accepted as an alternative.
 // Every request must pass one of the two checks: this route publishes
@@ -148,28 +148,36 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true }); // silently ignore
   }
 
-  // 5. Get the most recent pending batch
+  // 5. Only a reply to a pitch email counts: it names its batch, either as
+  //    batch_date (email worker) or in the subject "Re: Fashion news pitches — YYYY-MM-DD".
+  const subject = String(emailData.subject ?? "");
+  const batchDate =
+    typeof emailData.batch_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(emailData.batch_date)
+      ? emailData.batch_date
+      : subject.match(/^\s*re\s*:\s*fashion news pitches\s*[—–-]\s*(\d{4}-\d{2}-\d{2})\s*$/i)?.[1];
+  if (!batchDate) {
+    return NextResponse.json({ ok: true }); // not a pitch reply: ignore
+  }
+
+  // 6. Get that batch's pending pitches
   const db = getServerClient();
   const { data: pitchRows, error: fetchError } = await db
     .from("fashion_news_pitches")
     .select("*")
     .eq("status", "pending")
-    .order("batch_date", { ascending: false })
-    .limit(10);
+    .eq("batch_date", batchDate)
+    .order("pitch_number", { ascending: true });
 
   if (fetchError || !pitchRows || pitchRows.length === 0) {
-    // No pending pitches — nothing to approve
+    // Nothing pending in that batch — nothing to approve
     return NextResponse.json({ ok: true });
   }
 
-  // Group by most recent batch_date
-  const latestBatchDate = pitchRows[0].batch_date as string;
-  const batchPitches = (pitchRows as FashionNewsPitch[]).filter(
-    (p) => p.batch_date === latestBatchDate
-  );
+  const latestBatchDate = batchDate;
+  const batchPitches = pitchRows as FashionNewsPitch[];
   const pitchNumbers = batchPitches.map((p) => p.pitch_number);
 
-  // 6. Parse Karen's approval
+  // 7. Parse Karen's approval
   const replyText = extractReplyText(textBody);
   const { approved, notes } = await parseApproval(replyText, pitchNumbers);
 
@@ -177,7 +185,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true });
   }
 
-  // 7. Mark approved pitches in DB immediately
+  // 8. Mark approved pitches in DB immediately
   await db
     .from("fashion_news_pitches")
     .update({ status: "approved", notes: notes || null })
@@ -186,10 +194,10 @@ export async function POST(request: NextRequest) {
 
   const approvedPitches = batchPitches.filter((p) => approved.includes(p.pitch_number));
 
-  // 8. Return 200 now so the sender doesn't retry
+  // 9. Return 200 now so the sender doesn't retry
   const res = NextResponse.json({ ok: true, approved: approved.length });
 
-  // 9. Write and publish each approved article in the background
+  // 10. Write and publish each approved article in the background
   after(async () => {
     for (const pitch of approvedPitches) {
       try {

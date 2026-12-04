@@ -153,11 +153,12 @@ Five-column grid (`grid-template-columns: 2fr 1fr 1fr 1fr 1fr`):
 Every Sunday at 08:00 UTC the Vercel cron `/api/cron/fashion-news-scout` (needs
 `CRON_SECRET`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`) has Claude search the week's
 luxury fashion news, saves 3–5 pitches in `fashion_news_pitches` and emails them to
-Karen with reply-to `pitches@karenalexandra.com`. Run it by hand with
+Karen from and reply-to `studio@karenalexandra.com`. Run it by hand with
 `curl -H "Authorization: Bearer $CRON_SECRET" https://karenalexandra.com/api/cron/fashion-news-scout`
-(`?force=1` replaces today's batch). Karen replies to the pitch email; the
-Cloudflare Email Worker (`workers/email-router.js`, deployed by hand in the
-Cloudflare dashboard) posts her reply to `/api/fashion-news/inbound` with an
+(`?force=1` replaces today's batch). Cloudflare Email Routing sends studio@ to the
+Email Worker `workers/email-router.js` (deploy: `npx wrangler deploy -c
+workers/wrangler.toml`). It forwards all studio@ mail to Karen's Gmail, and posts her
+replies to a "Fashion news pitches" email to `/api/fashion-news/inbound` with an
 `X-Worker-Secret` header that must equal `CLOUDFLARE_WORKER_SECRET` (or a
 Svix-signed Resend webhook via `RESEND_WEBHOOK_SECRET`). Unauthenticated calls
 are refused. Approved pitches are written by `src/lib/fashion-news-writer.ts`
