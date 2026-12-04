@@ -63,10 +63,14 @@ create table if not exists blog_posts (
   faq_items        jsonb not null default '[]'::jsonb,
   author_name      text,
   author_bio       text,
+  -- fashion-news topic slug (src/lib/fashion-news-topics.ts)
+  topic            text,
   created_at       timestamptz not null default now(),
   updated_at       timestamptz not null default now()
 );
 create index if not exists blog_posts_category_date_idx on blog_posts (category, date desc);
+alter table blog_posts add column if not exists topic text;
+create index if not exists blog_posts_topic_idx on blog_posts (topic);
 drop trigger if exists blog_posts_updated_at on blog_posts;
 create trigger blog_posts_updated_at before update on blog_posts
   for each row execute function set_updated_at();

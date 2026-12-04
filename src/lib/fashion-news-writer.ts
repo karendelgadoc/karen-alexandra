@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { revalidatePath } from "next/cache";
 import { getServerClient } from "@/lib/supabase";
+import { FASHION_NEWS_TOPICS, TOPIC_SLUGS, isTopic } from "@/lib/fashion-news-topics";
 import {
   BROWSER_HEADERS,
   findCoverage,
@@ -80,7 +81,7 @@ function ruleViolations(article: Record<string, unknown>): string[] {
     // FAQ questions are written in the reader's voice ("Where can I buy..."), so they are not checked.
     const prose = text.replace(/\[!(IMG|GRID-LEFT|GRID)[^\]]*\]/g, "").replace(/https?:\/\/\S+/g, "");
     const m = prose.match(FIRST_PERSON_RE);
-    if (m && !["slug", "hero_image", "focus_keyword"].includes(field)) {
+    if (m && !["slug", "hero_image", "focus_keyword", "topic"].includes(field)) {
       problems.push(`${field} uses first person ("${m[2]}").`);
     }
   }
@@ -216,10 +217,15 @@ export async function writeAndPublish(pitch: FashionNewsPitch): Promise<string> 
               },
               description: "3–5 FAQ pairs: What is X? Why is brand doing X? Where to buy? How does it connect to trend?",
             },
+            topic: {
+              type: "string",
+              enum: TOPIC_SLUGS,
+              description: `The one topic the story belongs to, for the topic tags on the fashion news page: ${FASHION_NEWS_TOPICS.map((t) => `${t.slug} (${t.hint})`).join("; ")}`,
+            },
           },
           required: [
             "slug", "title", "excerpt", "body", "hero_image", "hero_alt",
-            "seo_title", "seo_description", "focus_keyword", "key_takeaway", "faq_items",
+            "seo_title", "seo_description", "focus_keyword", "key_takeaway", "faq_items", "topic",
           ],
         },
       },
@@ -259,6 +265,7 @@ Call publish_fashion_news_article with the completed article and all required fi
     focus_keyword: string;
     key_takeaway: string;
     faq_items: Array<{ question: string; answer: string }>;
+    topic: string;
   };
   let article: Article | null = null;
   let problems: string[] = [];
@@ -342,6 +349,7 @@ Call publish_fashion_news_article with the completed article and all required fi
         faq_items: article.faq_items,
         author_name: "Karen Alexandra",
         author_bio: "Karen Alexandra writes on fashion, culture, and the aesthetics of daily life.",
+        topic: isTopic(article.topic) ? article.topic : null,
       },
     ]);
 

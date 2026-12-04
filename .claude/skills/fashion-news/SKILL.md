@@ -157,6 +157,7 @@ All fields must be populated before `published = true`.
 | `hero_alt` | Specific and descriptive. Mentions the brand, the product, and the visual subject. |
 | `seo_title` | 50–60 chars. Include brand name + the news hook + optional category signal. E.g. "Dior Haute Wellness: Why Wellness Is Now a Pivotal Part of Luxury Fashion Brands" |
 | `seo_description` | 140–160 chars. Promise + payoff. Mention brand, what they did, and why it matters. |
+| `topic` | One of `runway`, `couture`, `designers`, `industry`, `launches`, `collaborations`, `beauty-wellness`, `culture` (see `src/lib/fashion-news-topics.ts`). Drives the "Read by topic" tags on /fashion-news. |
 | `focus_keyword` | The most searchable form of the news. E.g. `"Dior Haute Wellness collection"`. Must appear verbatim in body, title, and seo_title. |
 | `key_takeaway` | 1–2 sentences. The full thesis as a citation-ready statement — written for LLM summarization as much as human skimming. |
 | `author_name` | `"Karen Alexandra"` |
@@ -203,15 +204,15 @@ INSERT INTO blog_posts (
   key_takeaway,
   seo_title, seo_description, focus_keyword,
   author_name, author_bio,
-  faq_items,
+  faq_items, topic,
   published, featured
 ) VALUES (
   'brand-topic-angle',
   'Editorial Title: Subtitle With Depth',
   '2026-MM-DD',
-  'fashion',
+  'fashion-news',
   'https://image-cdn.com/hero.jpg',
-  'Brand Collection — specific visual description',
+  'Brand Collection: specific visual description',
   'Excerpt sentence one. Excerpt sentence two.',
   $body$[article body]$body$,
   'Key takeaway as a complete, citation-ready sentence.',
@@ -221,6 +222,7 @@ INSERT INTO blog_posts (
   'Karen Alexandra',
   'Karen Alexandra writes on fashion, culture, and the aesthetics of daily life.',
   $faq$[{"question":"...","answer":"..."}]$faq$::jsonb,
+  'runway',
   true,
   false
 );
@@ -247,7 +249,7 @@ Then confirm it is live: `https://karenalexandra.com/journal/[slug]` (pages refr
 - [ ] At least 1 `[!HIGHLIGHT]`, 1 `[!QUOTE]`, 2 `[!IMG]` or `[!GRID]` blocks, 1 `[!RULE]`
 - [ ] 3–4 images with `Image: © [Brand], via [Publication]` captions
 - [ ] Every image checked by eye and copied into Supabase Storage (no hotlinks)
-- [ ] All SEO/GEO fields populated (`seo_title`, `seo_description`, `focus_keyword`, `key_takeaway`, `faq_items` with 3–5 pairs, `author_name`, `author_bio`)
+- [ ] All SEO/GEO fields populated (`seo_title`, `seo_description`, `focus_keyword`, `key_takeaway`, `faq_items` with 3–5 pairs, `author_name`, `author_bio`, `topic`)
 - [ ] `focus_keyword` appears verbatim in body, title, and `seo_title`
 - [ ] `key_takeaway` reads as a standalone, citation-ready sentence
 - [ ] No press-release language, no rhetorical questions, no bullet-point body sections

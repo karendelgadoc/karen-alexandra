@@ -42,6 +42,7 @@ export default function EditFashionNewsPage({ params }: Props) {
             faqItems: post.faqItems ?? [],
             authorName: post.authorName ?? "Karen Alexandra",
             authorBio: post.authorBio ?? "",
+            topic: post.topic ?? "",
           })
         );
     });

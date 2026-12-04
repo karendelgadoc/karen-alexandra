@@ -4,6 +4,7 @@ import type { BlogPostInput, FaqItem } from "@/lib/blog-db";
 import SeoPanel from "@/components/admin/SeoPanel";
 import BlogBodyEditor from "@/components/admin/BlogBodyEditor";
 import ImagePickerField from "@/components/admin/ImagePickerField";
+import { FASHION_NEWS_TOPICS } from "@/lib/fashion-news-topics";
 
 const FIELD_CLS = "w-full border border-stone-200 px-3 py-2 text-sm focus:outline-none focus:border-[var(--charcoal)]";
 const LABEL_CLS = "block text-xs tracking-[0.15em] uppercase text-[var(--taupe)] mb-1.5";
@@ -47,6 +48,16 @@ export function FashionNewsFormFields({
             className={FIELD_CLS} />
         </div>
       ))}
+
+      <div>
+        <label className={LABEL_CLS}>Topic</label>
+        <select value={form.topic ?? ""} onChange={(e) => set("topic", e.target.value || null)} className={FIELD_CLS}>
+          <option value="">(none)</option>
+          {FASHION_NEWS_TOPICS.map((t) => (
+            <option key={t.slug} value={t.slug}>{t.label}</option>
+          ))}
+        </select>
+      </div>
 
       <div>
         <label className={LABEL_CLS}>Hero image</label>
