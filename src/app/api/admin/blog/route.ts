@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAllBlogPostsAdmin, createBlogPost } from "@/lib/blog-db";
 import { requireAdmin } from "@/lib/admin-guard";
 import { pingIndexNow, indexNowUrl } from "@/lib/indexnow";
@@ -21,6 +22,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const post = await createBlogPost(body);
     if (post.published) {
+      revalidatePath("/");
       pingIndexNow([
         indexNowUrl.blogPost(post.slug),
         indexNowUrl.journalIndex(),

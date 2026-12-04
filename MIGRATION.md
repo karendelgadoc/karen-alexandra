@@ -97,6 +97,7 @@ into `/admin`. Change this with the `ADMIN_EMAILS` variable below.
    | `ANTHROPIC_API_KEY` | same as before (Madrid events extraction) |
    | `ADMIN_SECRET` | same as before, if you had one |
    | `ADMIN_EMAILS` | optional: comma-separated admin emails |
+   | `CLOUDFLARE_WORKER_SECRET` | same as the email worker's `WORKER_SECRET` (fashion-news approvals) |
 
    "Same as before" values are in your old InsForge settings or in `.env.local`
    on your Mac. (You can add or change them later under **Settings →
