@@ -1,8 +1,0 @@
-# Netlify hosting (free plan allows commercial sites). Netlify detects Next.js
-# and applies its runtime automatically (ISR, middleware, next/image).
-[build]
-  command = "npm run build"
-  publish = ".next"
-
-[build.environment]
-  NODE_VERSION = "22"

@@ -8,7 +8,7 @@ Personal site for **Karen Alexandra**. This folder is the single source of truth
 
 - Backend: **Supabase** (Postgres + Auth + Storage), configured via `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Schema: `supabase/schema.sql`.
-- Hosting: **Netlify** free plan (`netlify.toml`), custom domain https://karenalexandra.com
+- Hosting: **Vercel** Hobby plan (own account), custom domain https://karenalexandra.com
 - Migrated off InsForge in Dec 2026 (free plan shut down) — see `MIGRATION.md`.
 
 ## Next.js Site
@@ -23,11 +23,10 @@ npm run build    # production build (also type-checks)
 npm run lint     # ESLint
 ```
 
-**Deploys:** Netlify builds and publishes every push to `main` (Git integration,
-settings in `netlify.toml`). Admin content edits need no deploy (ISR, 1 min).
-The daily Madrid-events job runs as a Netlify scheduled function
-(`netlify/functions/madrid-events-cron.mts`); `vercel.json` keeps the same cron
-in case the site is ever hosted on Vercel.
+**Deploys:** Vercel builds and publishes every push to `main` (Git integration).
+Admin content edits need no deploy (ISR, 1 min). The daily Madrid-events job is a
+Vercel cron in `vercel.json` (needs `CRON_SECRET`); it also keeps the free
+Supabase project from pausing.
 
 ### Architecture
 

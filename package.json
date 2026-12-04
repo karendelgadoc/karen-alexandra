@@ -20,7 +20,6 @@
   },
   "devDependencies": {
     "@insforge/sdk": "^1.5.2",
-    "@netlify/functions": "^6.1.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

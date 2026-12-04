@@ -7,7 +7,7 @@ The code now uses free services instead:
 | Job | Before | Now (free) |
 |-----|--------|------------|
 | Database, login, images | InsForge | **Supabase** free plan |
-| Hosting + custom domain | InsForge (on Vercel) | **Netlify** free plan (commercial use allowed) |
+| Hosting + custom domain | InsForge (on Vercel) | **Vercel** Hobby plan, on your own account |
 
 Do the steps in order. Steps 1–2 are the urgent ones: they rescue your content
 while InsForge still answers.
@@ -65,7 +65,7 @@ have rows, and **Storage → blog-images** should have `site/` and `library/` fo
 **Authentication → URL Configuration**
 - **Site URL:** `https://karenalexandra.com`
 - **Redirect URLs:** add `https://karenalexandra.com/auth/callback`,
-  `https://*.netlify.app/auth/callback` and `http://localhost:3000/auth/callback`
+  `https://*.vercel.app/auth/callback` and `http://localhost:3000/auth/callback`
 
 That is enough for the **"Enviarme un enlace de acceso"** (email link) login. It
 works straight away for the email address that owns the Supabase account. Open the
@@ -79,13 +79,12 @@ link in the same browser you requested it from.
 Only `karendelgadoc2@gmail.com` and `delgado.alexandra.karen@gmail.com` can get
 into `/admin`. Change this with the `ADMIN_EMAILS` variable below.
 
-## 4. Put the site on Netlify (10 min)
+## 4. Put the site on Vercel (10 min)
 
-1. Sign up at <https://netlify.com> with GitHub → **Add new project → Import an
-   existing project → GitHub →** `karen-alexandra`, branch `main`. It reads the
-   build settings from `netlify.toml`, so leave them as they are.
-2. Before the first deploy (or afterwards, under **Project configuration →
-   Environment variables**), add:
+1. Sign up at <https://vercel.com> with GitHub (choose the free **Hobby** plan) →
+   **Add New… → Project → Import** `karen-alexandra`. Vercel detects Next.js, so
+   leave the build settings as they are.
+2. Before clicking **Deploy**, open **Environment Variables** and add:
 
    | Variable | Value |
    |---|---|
@@ -99,30 +98,35 @@ into `/admin`. Change this with the `ADMIN_EMAILS` variable below.
    | `ADMIN_SECRET` | same as before, if you had one |
    | `ADMIN_EMAILS` | optional: comma-separated admin emails |
 
-   "Same as before" values are in your old InsForge/Vercel settings or in
-   `.env.local` on your Mac.
-3. **Deploy.** Open the `https://<something>.netlify.app` address it gives you and
+   "Same as before" values are in your old InsForge settings or in `.env.local`
+   on your Mac. (You can add or change them later under **Settings →
+   Environment Variables**, then **Deployments → ⋯ → Redeploy**.)
+3. **Deploy.** Open the `https://<something>.vercel.app` address it gives you and
    check the home page, a journal post and `/login`.
 
 From now on, every change merged into `main` publishes automatically. Edits made
 in `/admin` show up on the site within a minute, with no redeploy.
 
-## 5. Point karenalexandra.com at Netlify (5 min, then up to a few hours)
+## 5. Point karenalexandra.com at Vercel (5 min, then up to a few hours)
 
-Netlify → **Domain management → Add a domain** → `karenalexandra.com` (also add
-`www`). Netlify shows the DNS records to set. Make those changes wherever you
-bought the domain (GoDaddy, Namecheap, Google/Squarespace Domains, …), replacing
-the old records that pointed to InsForge/Vercel. Netlify issues the HTTPS
+Vercel project → **Settings → Domains → Add** → `karenalexandra.com` (accept
+adding `www` too). Vercel shows the DNS records to set. Make those changes
+wherever you bought the domain (GoDaddy, Namecheap, Squarespace Domains, …),
+replacing the old records that pointed to InsForge. Vercel issues the HTTPS
 certificate by itself once DNS updates.
+
+If Vercel says the domain is already in use by another account (InsForge's),
+follow its prompt to verify ownership with a TXT record. That moves the domain to
+your project.
 
 ## 6. Tidy up
 
 - Delete the `INSFORGE_API_KEY` secret from GitHub.
 - Free-plan limits to know about:
   - **Supabase** pauses a project after about a week with no database activity.
-    The daily Madrid-events job (`netlify/functions/madrid-events-cron.mts`)
-    queries the database every day, so it stays active. If it ever does get
-    paused, you get an email, and one click in the dashboard restores it.
-    Limits: 500 MB database, 1 GB images.
-  - **Netlify** free gives 300 credits a month. Visitors and code deploys use
-    them; admin content edits don't. The usage page shows where you stand.
+    The daily Madrid-events job (in `vercel.json`) queries the database every
+    day, so it stays active. If it ever does get paused, you get an email, and
+    one click in the dashboard restores it. Limits: 500 MB database, 1 GB images.
+  - **Vercel Hobby** is officially for personal, non-commercial sites. If Vercel
+    ever asks you to upgrade, the options are Pro (about $20/month) or moving to
+    another host; the code works on any of them.
