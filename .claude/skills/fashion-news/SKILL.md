@@ -16,11 +16,11 @@ This skill is the contract for what "a Karen Alexandra fashion news article" mea
 1. Confirm the brand, news event, and angle with Karen if not already specified.
 2. Search the web for the news: what launched, when, by whom, what it costs, where it's available, what the brand said about it. Get specifics — product names, prices, designers, collaborators, distribution strategy.
 3. **Always use euro (€) prices.** Pull pricing from French, Italian, Spanish, or other EU editorial sources first (Purepeople, Journal du Luxe, Vogue France, Grazia IT, etc.). If only GBP or USD prices are available, note that in the article and convert approximately — but flag it clearly in your delivery summary so Karen can verify before the post goes live.
-4. Search for editorial images from media coverage. For EU sources, try French and Italian fashion press first (they often have better-quality press imagery than UK outlets). Get actual image file URLs from those articles. Do **not** attempt to pull directly from the brand's own website — brand CDNs typically block crawlers.
+4. Search for editorial images from media coverage. For EU sources, try French and Italian fashion press first (they often have better-quality press imagery than UK outlets). Get actual image file URLs from those articles (each article's `og:image` lead photo is usually the right one; images in sidebars and "related stories" are not). Look at each image and keep only those that show this story's people, products, venue or show: never a magazine cover, logo, author photo, screenshot of a web page or another brand's runway. Do **not** attempt to pull directly from the brand's own website — brand CDNs typically block crawlers.
 5. Draft the article following the structure and voice below. **Write in American English throughout** — see the Language section below.
-6. Update `next.config.ts` CSP `img-src` and `images.remotePatterns` to allow any new image domains before inserting.
+6. Copy every chosen image into the site's own Supabase Storage, `blog-images/fashion-news/<slug>/<n>.jpg` (`npx supabase storage cp FILE ss:///blog-images/fashion-news/<slug>/0.jpg --remote --experimental`), and use those public URLs. Never hotlink another site's image: the site's CSP blocks it, so it would not show.
 7. Insert via a SQL file run against Supabase (see "Inserting the post") with `published = true` (fashion news is time-sensitive — goes live immediately unless Karen says otherwise).
-8. Ping Karen with the live URL and flag any image hotlink concerns or unverified price conversions.
+8. Ping Karen with the live URL and flag any unverified price conversions.
 
 ---
 
@@ -126,10 +126,10 @@ Use the project's rich blocks to create editorial rhythm. Minimum: 1 `[!HIGHLIGH
 **Never pull directly from the brand's website** — brand CDNs block crawlers. Instead:
 
 1. Search for editorial coverage of the launch across fashion/lifestyle media.
-2. Fetch the article pages and extract `img src` URLs from the HTML.
+2. Fetch the article pages and take the `og:image` lead photo, then any `img src` from the article body (not sidebars).
 3. Prioritize: well-named image files that clearly correspond to specific products (e.g. `Dior-Wellness-Circle.jpg`, `Dior-Haute-Wellness-001.jpeg`). Avoid screenshots, GIFs, or avatars.
 4. Use 3–4 images total: one hero, two inline, optionally one for a `[!GRID]` block.
-5. Add every new image domain to `next.config.ts` CSP `img-src` and — if used as hero image — to `images.remotePatterns`.
+5. Look at every image before using it, then copy it into Supabase Storage (`blog-images/fashion-news/<slug>/<n>.jpg`) and use the storage URL. No other image host is allowed by the site.
 6. Caption every image as: `Image: © [Brand] Couture/Maison/etc., via [Publication]`
 
 **Reliable sources for editorial images** (try in this order):
@@ -246,7 +246,7 @@ Then confirm it is live: `https://karenalexandra.com/journal/[slug]` (pages refr
 - [ ] No em dash (—) anywhere: search the title, excerpt, body, captions, SEO fields and FAQ
 - [ ] At least 1 `[!HIGHLIGHT]`, 1 `[!QUOTE]`, 2 `[!IMG]` or `[!GRID]` blocks, 1 `[!RULE]`
 - [ ] 3–4 images with `Image: © [Brand], via [Publication]` captions
-- [ ] New image domains added to `next.config.ts` CSP and `remotePatterns`
+- [ ] Every image checked by eye and copied into Supabase Storage (no hotlinks)
 - [ ] All SEO/GEO fields populated (`seo_title`, `seo_description`, `focus_keyword`, `key_takeaway`, `faq_items` with 3–5 pairs, `author_name`, `author_bio`)
 - [ ] `focus_keyword` appears verbatim in body, title, and `seo_title`
 - [ ] `key_takeaway` reads as a standalone, citation-ready sentence
