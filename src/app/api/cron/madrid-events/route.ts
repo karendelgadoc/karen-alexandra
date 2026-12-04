@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { saveMadridCalendarEvents, type MadridEvent } from "@/lib/madrid-events-db";
 import { htmlToText, extractMetaContext, extractEventsWithLLM, filterFashionEvents } from "@/lib/event-extractor";
 
@@ -342,11 +343,11 @@ function deduplicateEvents(events: MadridEvent[]): MadridEvent[] {
 // ── Handler ────────────────────────────────────────────────────────────────────
 
 export async function GET(req: NextRequest) {
+  // Fail closed: without CRON_SECRET the job never runs.
   const cronSecret = process.env.CRON_SECRET;
-  const auth = req.headers.get("authorization");
-  const isLocal = new URL(req.url).hostname === "localhost";
-
-  if (!isLocal && cronSecret && auth !== `Bearer ${cronSecret}`) {
+  const given = Buffer.from(req.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${cronSecret ?? ""}`);
+  if (!cronSecret || given.length !== expected.length || !timingSafeEqual(given, expected)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

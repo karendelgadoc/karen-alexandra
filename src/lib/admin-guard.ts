@@ -1,20 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ADMIN_COOKIE, verifyAdminSession } from "@/lib/admin-session";
 
 /**
  * Shared admin guard for `/api/admin/*` routes.
  *
  * Checks:
- * 1. `admin_session` cookie is present (set-session verified the underlying
- *    token + admin email allowlist when it was issued).
+ * 1. `admin_session` cookie carries a valid signed session for an email that
+ *    is still on the admin allowlist (see admin-session.ts).
  * 2. For state-changing methods (POST/PUT/PATCH/DELETE), the request `Origin`
  *    or `Referer` header matches the request URL's origin — a defense-in-depth
  *    CSRF check on top of SameSite=Lax.
  *
  * Returns a NextResponse to short-circuit, or `null` if the request is allowed.
  */
-export function requireAdmin(request: NextRequest): NextResponse | null {
-  const cookie = request.cookies.get("admin_session");
-  if (!cookie?.value) {
+export async function requireAdmin(request: NextRequest): Promise<NextResponse | null> {
+  const email = await verifyAdminSession(request.cookies.get(ADMIN_COOKIE)?.value);
+  if (!email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

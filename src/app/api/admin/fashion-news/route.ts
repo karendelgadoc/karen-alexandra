@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/admin-guard";
 import { pingIndexNow, indexNowUrl } from "@/lib/indexnow";
 
 export async function GET(request: NextRequest) {
-  const denied = requireAdmin(request);
+  const denied = await requireAdmin(request);
   if (denied) return denied;
   try {
     const posts = await getAllFashionNewsAdmin();
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request);
+  const denied = await requireAdmin(request);
   if (denied) return denied;
   try {
     const body = await request.json();

@@ -43,7 +43,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ page: string }> }
 ) {
-  const denied = requireAdmin(request);
+  const denied = await requireAdmin(request);
   if (denied) return denied;
   const { page } = await params;
   if (!PAGE_KEYS.includes(page as PageKey)) {
@@ -61,7 +61,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ page: string }> }
 ) {
-  const denied = requireAdmin(request);
+  const denied = await requireAdmin(request);
   if (denied) return denied;
   const { page } = await params;
   if (!PAGE_KEYS.includes(page as PageKey)) {

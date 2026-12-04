@@ -13,9 +13,14 @@ export function JsonLd({ data }: BaseLdProps) {
   return (
     <script
       type="application/ld+json"
-      // Next allows inline JSON-LD via dangerouslySetInnerHTML — the JSON is
-      // serialized server-side, no user input flows in.
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      // Post titles and excerpts flow in, so escape "<" (and the line
+      // separators) to keep a "</script>" in content from closing the tag.
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data)
+          .replace(/</g, "\\u003c")
+          .replace(/\u2028/g, "\\u2028")
+          .replace(/\u2029/g, "\\u2029"),
+      }}
     />
   );
 }

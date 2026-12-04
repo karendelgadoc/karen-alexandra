@@ -4,7 +4,7 @@ import { extractEventsFromUrl } from "@/lib/event-extractor";
 
 // POST { url } → fetch page → LLM extract → return event previews for admin approval
 export async function POST(req: NextRequest) {
-  const guard = requireAdmin(req);
+  const guard = await requireAdmin(req);
   if (guard) return guard;
 
   const body = await req.json().catch(() => null);
