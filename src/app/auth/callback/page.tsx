@@ -2,13 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getBrowserClient } from "@/lib/insforge";
-
-function getCookie(name: string): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
-  return match ? decodeURIComponent(match[1]) : null;
-}
+import { getBrowserClient } from "@/lib/supabase";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -20,69 +14,43 @@ export default function AuthCallbackPage() {
     ran.current = true;
 
     async function handleCallback() {
-      // Read the code NOW — before getBrowserClient() whose constructor
-      // auto-runs detectAuthCallback(). That auto-detect not only cleans
-      // the URL param but ALSO calls exchangeOAuthCode(code) *without* the
-      // PKCE verifier (which lives in our cookie, not sessionStorage),
-      // consuming the one-time auth code at the backend before we can use
-      // it. So we both (a) capture the code and (b) strip it from the URL
-      // ourselves so the SDK's auto-detect sees nothing to do.
       const url = new URL(window.location.href);
-      const code = url.searchParams.get("insforge_code") ?? url.searchParams.get("code");
-      const codeVerifier = getCookie("pkce_verifier") ?? undefined;
+      const code = url.searchParams.get("code");
 
-      if (code) {
-        url.searchParams.delete("insforge_code");
-        url.searchParams.delete("code");
-        window.history.replaceState({}, "", url.toString());
-      }
-
-      const oauthError = url.searchParams.get("error") ?? url.searchParams.get("error_description");
+      const oauthError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
       if (oauthError) {
-        setError(`Google sign-in was cancelled or failed: ${oauthError}`);
+        setError(`Sign-in was cancelled or failed: ${oauthError}`);
         return;
       }
 
       if (!code) {
-        setError("No authorization code received from Google. Try signing in again.");
+        setError("No authorization code received. Try signing in again.");
         return;
       }
 
-      if (!codeVerifier) {
-        setError("Login session expired (no PKCE verifier cookie). Please try signing in again.");
-        return;
-      }
+      // Strip the one-time code from the address bar before using it.
+      url.searchParams.delete("code");
+      window.history.replaceState({}, "", url.toString());
 
-      // Init client (triggers detectAuthCallback which will fail silently
-      // because sessionStorage is empty — no HTTP call is made).
-      const insforge = getBrowserClient();
+      // supabase-js reads the PKCE verifier it stored in localStorage when
+      // sign-in started, so the link must be opened in the same browser.
+      const supabase = getBrowserClient();
+      const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
-      // Yield to the event loop so the SDK's detectAuthCallback settles first.
-      await new Promise((r) => setTimeout(r, 0));
-
-      // Exchange using our cookie-stored verifier.
-      const { data, error: exchangeError } = await insforge.auth.exchangeOAuthCode(
-        code,
-        codeVerifier,
-      );
-
-      if (exchangeError || !data?.accessToken) {
+      if (exchangeError || !data?.session?.access_token) {
         setError(
           exchangeError?.message
-            ? `OAuth code exchange failed: ${exchangeError.message}`
-            : "OAuth code exchange returned no access token. The code may have expired — try again."
+            ? `Sign-in failed: ${exchangeError.message}. If you used an email link, open it in the same browser you requested it from.`
+            : "Sign-in returned no session. The code may have expired — try again."
         );
         return;
       }
-
-      // Clear the verifier cookie.
-      document.cookie = "pkce_verifier=; path=/; max-age=0";
 
       // Store session via server route so it gets HttpOnly + Secure flags (XSS protection).
       const res = await fetch("/api/auth/set-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: data.accessToken }),
+        body: JSON.stringify({ token: data.session.access_token }),
       });
       if (!res.ok) {
         let serverMsg = `HTTP ${res.status}`;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { getBrowserClient } from "@/lib/insforge";
 
 interface Props {
   value: string;
@@ -23,8 +22,8 @@ export default function ImageUploader({ value, onChange, label, placeholder }: P
       setError("Solo se permiten imágenes.");
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      setError("La imagen no puede superar 10 MB.");
+    if (file.size > 4.4 * 1024 * 1024) {
+      setError("La imagen no puede superar 4,4 MB. Comprímela antes de subirla.");
       return;
     }
 
@@ -32,13 +31,15 @@ export default function ImageUploader({ value, onChange, label, placeholder }: P
     setError(null);
 
     try {
-      const insforge = getBrowserClient();
-      const { data, error: uploadError } = await insforge.storage
-        .from("blog-images")
-        .uploadAuto(file);
+      // Goes through the admin-only upload route, which stores the file in
+      // Supabase Storage and also adds it to the Photo Library.
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/admin/photos/upload", { method: "POST", body: form });
+      const data = await res.json().catch(() => null);
 
-      if (uploadError || !data?.url) {
-        throw new Error(uploadError?.message ?? "Error al subir la imagen");
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error ?? "Error al subir la imagen");
       }
 
       onChange(data.url);

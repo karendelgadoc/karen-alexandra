@@ -2,8 +2,9 @@
 
 import { useRef } from "react";
 import Image from "next/image";
+import { storageUrl } from "@/lib/storage-url";
 
-const BASE = "https://5xkq5mmr.us-east.insforge.app/api/storage/buckets/blog-images/objects/site%2F";
+const BASE = storageUrl("site/");
 
 const photos = [
   { src: `${BASE}IMG_6819.jpg`, alt: "Travel postcard" },

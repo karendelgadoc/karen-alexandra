@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-InsForge project named **Karen-Alexandra**. This folder is the single source of truth for the project.
+Personal site for **Karen Alexandra**. This folder is the single source of truth for the project.
 
-- Dashboard: https://insforge.dev/dashboard/project/920e1f0c-6261-4331-8e7b-aadabd6287ab
-- Backend URL: `https://5xkq5mmr.us-east.insforge.app` (also in `NEXT_PUBLIC_INSFORGE_URL`)
-- Live site: https://karenalexandra.com (custom domain on Vercel via InsForge)
-- Preview: https://5xkq5mmr.insforge.site
+- Backend: **Supabase** (Postgres + Auth + Storage), configured via `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Schema: `supabase/schema.sql`.
+- Hosting: **Vercel** Hobby plan (own account), custom domain https://karenalexandra.com
+- Migrated off InsForge in Dec 2026 (free plan shut down) — see `MIGRATION.md`.
 
 ## Next.js Site
 
@@ -21,21 +21,12 @@ This is a Next.js 16 + TypeScript + Tailwind CSS app.
 npm run dev      # start dev server on localhost:3000
 npm run build    # production build (also type-checks)
 npm run lint     # ESLint
-npx @insforge/cli deployments deploy .   # deploy to Vercel
 ```
 
-**Deploy note:** `uploads.zip` (289 MB) must be moved out of the project directory before deploying — InsForge CLI scans the filesystem and the file exceeds the 100 MB limit. Move it out, deploy, move it back.
-
-```bash
-mv uploads.zip /tmp/ && npx @insforge/cli deployments deploy . && mv /tmp/uploads.zip .
-```
-
-**Automatic deploys:** every push to `main` deploys via `.github/workflows/deploy.yml`
-(build gate first, then the InsForge CLI). It needs one repo secret,
-`INSFORGE_ACCESS_TOKEN` — the `user_api_key` from `~/.insforge/credentials.json`.
-The manual command above is only needed for deploying uncommitted local work.
-CI checkouts never contain `uploads.zip` (it's gitignored), so the move-it-out
-dance doesn't apply there.
+**Deploys:** Vercel builds and publishes every push to `main` (Git integration).
+Admin content edits need no deploy (ISR, 1 min). The daily Madrid-events job is a
+Vercel cron in `vercel.json` (needs `CRON_SECRET`); it also keeps the free
+Supabase project from pausing.
 
 ### Architecture
 
@@ -64,7 +55,7 @@ dance doesn't apply there.
 | `/journal` | `src/app/(public)/journal/page.tsx` | Nav label: "The Edit" |
 | `/journal/[slug]` | `src/app/(public)/journal/[slug]/page.tsx` | |
 | `/privacy` | `src/app/(public)/privacy/page.tsx` | |
-| `/login` | `src/app/(public)/login/page.tsx` | Admin login (magic link) |
+| `/login` | `src/app/(public)/login/page.tsx` | Admin login (Google or email link) |
 | `/auth/callback` | `src/app/auth/callback/page.tsx` | Magic link callback |
 | `/admin` | `src/app/admin/(dashboard)/page.tsx` | Protected by `admin_session` cookie |
 | `/admin/blog` | `src/app/admin/(dashboard)/blog/page.tsx` | |
@@ -106,14 +97,15 @@ The display labels differ from URL paths in two places — do not change the pat
 
 ### Content & Database
 
-Content is stored in InsForge Postgres (not hardcoded). Tables:
+Content is stored in Supabase Postgres (not hardcoded); schema in `supabase/schema.sql`. All tables have RLS on with no policies — the server uses the service-role key (`getServerClient()` in `src/lib/supabase.ts`). Images live in the public Supabase Storage bucket `blog-images` (`storageUrl()` in `src/lib/storage-url.ts`). Tables:
 
 - `blog_posts` — blog posts (markdown body, SEO fields, published flag)
 - `case_studies` — portfolio case studies (`case-study-little-black-shell` fashion, `case-study-lifestyle-traveler` travel)
 - `page_content` — JSON content for each editable page (home, portfolio, about, contact, watch)
-- `nav_items` — header/footer navigation menu items
+- `photos` — photo library (`/admin/photos`)
+- menus, footer and the Madrid calendar cache are rows in `page_content`
 
-Admin panel at `/admin` (requires magic-link auth via karendelgadoc2@gmail.com).
+Admin panel at `/admin` (Supabase Auth: Google or email link; email must be in `ADMIN_EMAILS`).
 
 ### Section Components
 
@@ -129,8 +121,8 @@ Each exports a `buildSectionMap(content, extras?)` helper returning `Record<sect
 
 ### Key Libraries
 
-- `src/lib/posts-db.ts` — case study CRUD (InsForge Postgres)
-- `src/lib/blog-db.ts` — blog post CRUD (InsForge Postgres)
+- `src/lib/posts-db.ts` — case study CRUD (Supabase)
+- `src/lib/blog-db.ts` — blog post CRUD (Supabase)
 - `src/lib/page-content-db.ts` — page content CRUD + section ordering; also holds `MENU_DEFAULTS`
 - `src/lib/admin-guard.ts` — `requireAdmin()` middleware for API routes (checks `admin_session` cookie + CSRF origin check)
 - `src/lib/indexnow.ts` — fire-and-forget IndexNow pings on content changes
@@ -169,7 +161,7 @@ All under `/api/admin/*`, all require a valid `admin_session` cookie (set via `/
 | `/api/admin/menus` | GET, POST, PUT, DELETE |
 | `/api/admin/photos/upload` | POST (multipart; 4.4 MB limit; image/* only) |
 | `/api/contact` | POST (sends email via Resend; rate-limited 3/IP/min) |
-| `/api/auth/set-session` | POST (verifies InsForge token + email allowlist; sets HttpOnly cookie) |
+| `/api/auth/set-session` | POST (verifies Supabase token + email allowlist; sets HttpOnly cookie), DELETE (logout) |
 
 ### SEO & Discoverability
 
@@ -187,8 +179,8 @@ All under `/api/admin/*`, all require a valid `admin_session` cookie (set via `/
 ### Security & GDPR
 
 - **Security headers** in `next.config.ts`: HSTS (2yr + preload), X-Frame-Options (SAMEORIGIN), X-Content-Type-Options, Referrer-Policy, Permissions-Policy, CSP
-- **CSP** allows: self + inline/eval (required by Next.js), Google Fonts, InsForge storage, YouTube thumbnails, Calendly (script + style + frame + connect)
-- **Admin auth**: InsForge magic-link → token verified server-side → email allowlist check → HttpOnly `admin_session` cookie (Secure, SameSite=Lax, 7d)
+- **CSP** allows: self + inline/eval (required by Next.js), Google Fonts, Supabase (`*.supabase.co`), YouTube thumbnails, Calendly (script + style + frame + connect)
+- **Admin auth**: Supabase Auth (Google OAuth or email link, PKCE) → token verified server-side → email allowlist check → HttpOnly `admin_session` cookie (Secure, SameSite=Lax, 7d)
 - **Admin guard**: `requireAdmin()` checks cookie presence + validates Origin/Referer header on all state-changing requests (CSRF defense)
 - **Contact form**: rate-limited (3/IP/60 s), honeypot field, length caps, email regex, CRLF injection check, all fields HTML-escaped before email send
 - **Photo upload**: admin-only, MIME type checked (`image/*`), 4.4 MB ceiling, filename sanitized before storage key
@@ -206,7 +198,3 @@ All under `/api/admin/*`, all require a valid `admin_session` cookie (set via `/
 
 - `karenalexandra.WordPress.2026-05-15.xml` — original WordPress export (already converted; ignore)
 - `uploads.zip` — WordPress media uploads (ignore; images are on the live domain)
-
-## InsForge MCP
-
-The InsForge MCP server (`@insforge/mcp`) is pre-configured in `.mcp.json` for when backend features (auth, database, storage) are needed.

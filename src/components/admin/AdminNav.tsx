@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { getBrowserClient } from "@/lib/insforge";
+import { getBrowserClient } from "@/lib/supabase";
 
 export default function AdminNav() {
   const pathname = usePathname();
   const router = useRouter();
 
   async function handleLogout() {
-    const insforge = getBrowserClient();
-    await insforge.auth.signOut();
-    document.cookie = "admin_session=; max-age=0; path=/";
-    router.push("/admin/login");
+    await getBrowserClient().auth.signOut().catch(() => {});
+    await fetch("/api/auth/set-session", { method: "DELETE" });
+    router.push("/login");
   }
 
   const linkClass = (path: string) =>

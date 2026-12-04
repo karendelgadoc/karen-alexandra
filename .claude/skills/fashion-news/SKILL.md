@@ -1,6 +1,6 @@
 ---
 name: fashion-news
-description: Use this skill when Karen wants to write a luxury fashion news article for karenalexandra.com — e.g. "write a piece about [brand] launching [thing]", "fashion news post on [trend/collection/move]", "article about [luxury brand] doing X". This skill enforces the hybrid Business-of-Fashion-meets-personal-editorial structure, Karen's exact tone of voice, the project's rich-block syntax, SEO + GEO field completeness, editorial image sourcing from media coverage, and publishing via InsForge. Do NOT use for hotel reviews (use luxury-hotel-review), travel essays, or lifestyle posts with no news hook.
+description: Use this skill when Karen wants to write a luxury fashion news article for karenalexandra.com — e.g. "write a piece about [brand] launching [thing]", "fashion news post on [trend/collection/move]", "article about [luxury brand] doing X". This skill enforces the hybrid Business-of-Fashion-meets-personal-editorial structure, Karen's exact tone of voice, the project's rich-block syntax, SEO + GEO field completeness, editorial image sourcing from media coverage, and publishing via Supabase. Do NOT use for hotel reviews (use luxury-hotel-review), travel essays, or lifestyle posts with no news hook.
 ---
 
 # Fashion News Skill
@@ -19,7 +19,7 @@ This skill is the contract for what "a Karen Alexandra fashion news article" mea
 4. Search for editorial images from media coverage. For EU sources, try French and Italian fashion press first (they often have better-quality press imagery than UK outlets). Get actual image file URLs from those articles. Do **not** attempt to pull directly from the brand's own website — brand CDNs typically block crawlers.
 5. Draft the article following the structure and voice below. **Write in American English throughout** — see the Language section below.
 6. Update `next.config.ts` CSP `img-src` and `images.remotePatterns` to allow any new image domains before inserting.
-7. Insert via `npx @insforge/cli db import <file>.sql` with `published = true` (fashion news is time-sensitive — goes live immediately unless Karen says otherwise).
+7. Insert via a SQL file run against Supabase (see "Inserting the post") with `published = true` (fashion news is time-sensitive — goes live immediately unless Karen says otherwise).
 8. Ping Karen with the live URL and flag any image hotlink concerns or unverified price conversions.
 
 ---
@@ -188,11 +188,7 @@ All fields must be populated before `published = true`.
 
 ## Inserting the post
 
-Write a SQL file to `scripts/insert-[slug].sql`, then run:
-
-```bash
-npx @insforge/cli db import scripts/insert-[slug].sql
-```
+Write a SQL file to `scripts/insert-[slug].sql`. Run it with `psql "$SUPABASE_DB_URL" -f scripts/insert-[slug].sql` if `SUPABASE_DB_URL` is set (Supabase → Connect → connection string), otherwise hand Karen the file to paste into Supabase → SQL Editor → Run.
 
 Use `$body$...$body$` dollar-quoting for the body and any other long strings (avoids single-quote escaping). Use `$faq$...$faq$::jsonb` for the FAQ array. Pattern:
 
@@ -227,11 +223,11 @@ INSERT INTO blog_posts (
 ```
 
 After inserting, verify the row:
-```bash
-npx @insforge/cli db query "SELECT slug, title, category, published, length(body) as body_len, hero_image IS NOT NULL as has_hero FROM blog_posts WHERE slug = '[slug]';"
+```sql
+SELECT slug, title, category, published, length(body) as body_len, hero_image IS NOT NULL as has_hero FROM blog_posts WHERE slug = '[slug]';
 ```
 
-Then confirm live on the preview site: `https://5xkq5mmr.insforge.site/journal/[slug]`
+Then confirm it is live: `https://karenalexandra.com/journal/[slug]` (pages refresh within a minute)
 
 ---
 
@@ -251,4 +247,4 @@ Then confirm live on the preview site: `https://5xkq5mmr.insforge.site/journal/[
 - [ ] `key_takeaway` reads as a standalone, citation-ready sentence
 - [ ] No press-release language, no rhetorical questions, no bullet-point body sections
 - [ ] No summary closing — ends on image, restatement, or provocation
-- [ ] Verified live at `https://5xkq5mmr.insforge.site/journal/[slug]`
+- [ ] Verified live at `https://karenalexandra.com/journal/[slug]`

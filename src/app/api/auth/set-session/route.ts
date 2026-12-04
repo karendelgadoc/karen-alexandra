@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@insforge/sdk";
+import { getServerClient } from "@/lib/supabase";
 
 // Allowlist of admin email addresses. Comma-separated via env var ADMIN_EMAILS.
 // Falls back to Karen's known addresses so a missing env var fails closed in dev too.
@@ -24,32 +24,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing token" }, { status: 400 });
   }
 
-  // ── Verify the token against InsForge before trusting it ──────────────────
-  // Previously this endpoint accepted ANY string as `token` and set it as the
-  // admin cookie. The middleware only checks for cookie *presence*, so anyone
-  // could POST `{ "token": "x" }` and become admin.
-  if (!process.env.NEXT_PUBLIC_INSFORGE_URL) {
-    console.error("[set-session] NEXT_PUBLIC_INSFORGE_URL env var not set");
-    return NextResponse.json(
-      { error: "Server misconfigured: NEXT_PUBLIC_INSFORGE_URL is not set" },
-      { status: 500 }
-    );
-  }
-
+  // ── Verify the token with Supabase Auth before trusting it ───────────────
+  // The middleware only checks cookie *presence*, so this endpoint must never
+  // accept an unverified string as the admin cookie.
   let userEmail: string | null = null;
   try {
-    // isServerMode: true is REQUIRED here. Without it, getCurrentUser()
-    // reads from tokenManager.getSession() (browser sessionStorage), which
-    // is empty in a Node route → returns { user: null }. Server mode makes
-    // it hit /api/auth/sessions/current with the bearer token directly.
-    const insforge = createClient({
-      baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL,
-      isServerMode: true,
-    });
-    insforge.setAccessToken(token);
-    const { data, error } = await insforge.auth.getCurrentUser();
+    const { data, error } = await getServerClient().auth.getUser(token);
     if (error || !data?.user?.email) {
-      console.error("[set-session] getCurrentUser failed", { error, hasUser: !!data?.user });
+      console.error("[set-session] getUser failed", { error: error?.message, hasUser: !!data?.user });
       return NextResponse.json(
         { error: `Token verification failed: ${error?.message ?? "no user returned"}` },
         { status: 401 }
@@ -86,5 +68,12 @@ export async function POST(request: NextRequest) {
     path: "/",
   });
 
+  return response;
+}
+
+// Logout. The cookie is HttpOnly, so client JS cannot clear it itself.
+export async function DELETE() {
+  const response = NextResponse.json({ ok: true });
+  response.cookies.set("admin_session", "", { httpOnly: true, path: "/", maxAge: 0 });
   return response;
 }
