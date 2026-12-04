@@ -1346,3 +1346,12 @@ img {
 @media (max-width: 767px) {
   .ka-footer-meta { flex-direction: column; gap: 16px; align-items: flex-start; }
 }
+
+/* ─── Admin panel ────────────────────────────────────────────────────────── */
+/* The site-wide `a` and heading rules above are unlayered, so they beat
+   Tailwind classes and turned the admin's dark link-buttons black on black.
+   Inside the admin, hand colour back to the Tailwind classes. */
+.ka-admin a,
+.ka-admin :is(h1, h2, h3, h4) {
+  color: revert-layer;
+}
