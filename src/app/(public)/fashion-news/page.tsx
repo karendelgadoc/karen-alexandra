@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Fashion News — Karen Alexandra",
   description:
-    "The week in fashion — read slowly. Runway notes, designer correspondence, and the quieter dispatches the trade press tends to skip.",
+    "This week in fashion: from the latest collabs, Creative Director musical chairs, and up-and-coming brands that should be on your radar, we bring you the must-knows from a neutral perspective.",
 };
 
 const FN_LATEST = [
@@ -166,8 +166,7 @@ export default async function FashionNewsPage({
             </span>
           </h1>
           <p style={{ fontSize: "clamp(14px,1.2vw,16px)", lineHeight: 1.7, color: "var(--ka-ink)", maxWidth: 420, alignSelf: "end" }}>
-            The week in fashion — read slowly. Runway notes, designer correspondence,
-            and the quieter dispatches the trade press tends to skip. Filed by Karen Alexandra.
+            This week in fashion: from the latest collabs, Creative Director musical chairs, and up-and-coming brands that should be on your radar, we bring you the must-knows from a neutral perspective.
           </p>
         </div>
       </section>
