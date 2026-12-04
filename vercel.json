@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/fashion-news-scout",
       "schedule": "0 8 * * 0"
+    },
+    {
+      "path": "/api/cron/fashion-news-publish",
+      "schedule": "0 10 * * *"
     }
   ]
 }

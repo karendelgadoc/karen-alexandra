@@ -201,7 +201,7 @@ export async function writeAndPublish(pitch: FashionNewsPitch): Promise<string> 
 **Working headline:** ${pitch.headline}
 **Editorial angle:** ${pitch.angle}
 **Why it fits the site:** ${pitch.why_fit}
-${pitch.notes ? `**Karen's specific notes:** ${pitch.notes}` : ""}
+${pitch.notes ? `**Karen's notes for this batch (these override the voice rules wherever they conflict, e.g. on first-person or tone; a note naming another article number does not apply to this one):** ${pitch.notes}\n**This is article ${pitch.pitch_number}.**` : ""}
 
 **Source articles:**
 ${sourceTexts.length > 0 ? sourceTexts.join("\n\n") : "Source text unavailable — use your knowledge of this story based on the pitch details and headline."}
@@ -269,7 +269,7 @@ Call publish_fashion_news_article with the completed article and all required fi
   // 6. Mark pitch as published
   await db
     .from("fashion_news_pitches")
-    .update({ status: "published", article_slug: article.slug })
+    .update({ status: "published", article_slug: article.slug, last_error: null })
     .eq("id", pitch.id);
 
   return article.slug;
