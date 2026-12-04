@@ -16,45 +16,69 @@ export interface FashionNewsPitch {
 
 const VOICE_RULES = `
 ## Voice rules (non-negotiable)
-- Open with history or cultural context — never the news announcement
-- News facts belong in paragraph two: launch date, price, designer, products, distribution
-- First-person ("I find…", "I have thought about…") appears once or twice maximum — not throughout
-- Elegant restraint: the response to something exciting is a cooler observation, not a warmer one
-- Concrete detail earns the adjective. "A yoga mat in blue and ivory cannage" works. "A stunning yoga mat" does not
-- Never: "game-changer," "revolutionary," "groundbreaking," "must-have," "iconic" (unless historical), "we," "you" (body text), rhetorical questions, bullet-point body sections, summary closings
-- End on a specific image, a restatement at higher register, or a quiet provocation — never "in conclusion"
-- American English throughout
-- All prices must be in euros (€); convert from GBP/USD if needed
+- Never first person. The article is not written as Karen and never presents her point of view: no "I", "me", "my", "I find", "in my view", "from my perspective", and no "we" or "our". State positions as observations about the subject ("The move reads as...", "The choice is revealing because...").
+- Never use the em dash character (U+2014) anywhere: title, excerpt, body, block text, captions, SEO fields, FAQ. Use a comma, colon, semicolon, parentheses or a new sentence instead. Don't substitute a spaced hyphen either.
+- Open with history or cultural context, never with the news announcement.
+- News facts belong in paragraph two: launch date, price, designer, products, distribution.
+- Elegant restraint: the response to something exciting is a cooler observation, not a warmer one.
+- Concrete detail earns the adjective. "A yoga mat in blue and ivory cannage" works. "A stunning yoga mat" does not.
+- Never: "game-changer", "revolutionary", "groundbreaking", "must-have", "iconic" (unless historical), "you" in body text, rhetorical questions, bullet-point body sections, summary closings.
+- End on a specific image, a restatement at a higher register, or a quiet provocation. Never "in conclusion".
+- American English throughout.
+- All prices in euros (€); convert from GBP or USD if needed.
 
-## Article structure (900–1,400 words body)
-1. Opening (no heading) — 2–3 paragraphs: brand history/DNA → news announcement → thesis reframe. Sharp declarative ends the opening.
-2. Thematic analysis (## heading) — why now? cultural/generational/market logic. Data embedded in prose, not bullets.
-3. Personal perspective — Karen's distilled position. One "I find…" move.
-4. Strategy section (## heading) — the brand's playbook: distribution, pricing, collaboration structure.
-5. Closing — synthesis + image-leaving final sentence.
-6. Availability (after [!RULE]) — one paragraph, price range, link to brand page.
+## Article structure (900 to 1,400 words of body)
+1. Opening (no heading), 2 or 3 paragraphs: brand history and DNA, then the news, then the thesis reframe. A sharp declarative sentence ends the opening.
+2. Thematic analysis (## heading): why now? The cultural, generational or market logic, with data embedded in prose, not bullets.
+3. Interpretation: the article's distilled position, stated as an observation about the subject, never in first person.
+4. Strategy section (## heading): the brand's playbook, such as distribution, pricing and collaboration structure.
+5. Closing: synthesis and a final sentence that leaves an image.
+6. Availability (after [!RULE]): one paragraph with the price range and a link to the brand page.
 
 ## Rich block syntax (karenalexandra.com renderer)
-[!HIGHLIGHT label="Fashion News" text="Pull-aside thesis — no double quotes inside text value"]
-[!QUOTE text="Distilled observation — no double quotes inside text value"]
-[!IMG src="URL" alt="description" caption="Image: © Brand, via Publication"]
-[!GRID src="URL" alt="description" text="Editorial note — no double quotes inside text value"]
+[!HIGHLIGHT label="Fashion News" text="Pull-aside thesis. No double quotes inside the text value."]
+[!QUOTE text="Distilled observation. No double quotes inside the text value."]
+[!IMG src="" alt="description" caption="Image: © Brand, via Publication"]
+[!GRID src="" alt="description" text="Editorial note. No double quotes inside the text value."]
 [!RULE]
 
-Minimum per article: 1 [!HIGHLIGHT], 1 [!QUOTE], 1 [!RULE] before availability; 1–2 image blocks ([!IMG] or [!GRID]).
+Minimum per article: 1 [!HIGHLIGHT], 1 [!QUOTE], 1 [!RULE] before availability, and 1 or 2 image blocks ([!IMG] or [!GRID]).
 
 ## Images
 Images are chosen and inserted after writing. Write image blocks with src="" where an image belongs.
 
 ## Anti-patterns
 - Opening with the news announcement
-- Press-release language ("iconic maison," "at the forefront of innovation")
+- Press-release language ("iconic maison", "at the forefront of innovation")
 - Rhetorical questions in the body
 - Bullet-point body sections
-- Summary closing ("In conclusion…")
-- Excessive first-person (more than twice per article)
+- Summary closing ("In conclusion...")
+- Any first person, or writing as if Karen were speaking
+- Any em dash
 - Vague cultural claims without data or specifics
 `.trim();
+
+// Checks the rules a model most often slips on. Returns the problems found.
+const FIRST_PERSON_RE = /(^|[^\w'])(I|I'm|I've|I'd|I'll|me|my|mine|myself|we|our|ours|us)(?![\w'])/;
+function ruleViolations(article: Record<string, unknown>): string[] {
+  const problems: string[] = [];
+  const texts: [string, string][] = [];
+  for (const [k, v] of Object.entries(article)) {
+    if (typeof v === "string") texts.push([k, v]);
+  }
+  const faq = Array.isArray(article.faq_items) ? (article.faq_items as { question?: string; answer?: string }[]) : [];
+  faq.forEach((f, i) => texts.push([`faq_items[${i}].answer`, String(f.answer ?? "")]));
+  for (const [field, text] of texts) {
+    if (text.includes("\u2014")) problems.push(`${field} contains an em dash (U+2014).`);
+    // FAQ questions are written in the reader's voice ("Where can I buy..."), so they are not checked.
+    const prose = text.replace(/\[!(IMG|GRID-LEFT|GRID)[^\]]*\]/g, "").replace(/https?:\/\/\S+/g, "");
+    const m = prose.match(FIRST_PERSON_RE);
+    if (m && !["slug", "hero_image", "focus_keyword"].includes(field)) {
+      problems.push(`${field} uses first person ("${m[2]}").`);
+    }
+  }
+  return problems;
+}
 
 function extractTextFromHtml(html: string): string {
   const text = html
@@ -133,10 +157,10 @@ export async function writeAndPublish(pitch: FashionNewsPitch): Promise<string> 
   const uniqueImages = [...new Set(imageUrls)].filter((u) => !uniqueLead.includes(u));
 
   // 2. Call Claude Sonnet to write and structure the article
-  const response = await anthropic.messages.create({
+  const request = {
     model: "claude-sonnet-4-6",
     max_tokens: 8096,
-    system: `You are writing luxury fashion news articles for karenalexandra.com. Karen Alexandra's editorial voice is observational, literary, and quietly opinionated — never excited.\n\n${VOICE_RULES}`,
+    system: `You are writing luxury fashion news articles for karenalexandra.com. The site's editorial voice is observational, literary and quietly opinionated, never excited, and never in the first person.\n\n${VOICE_RULES}`,
     tools: [
       {
         name: "publish_fashion_news_article",
@@ -198,8 +222,9 @@ export async function writeAndPublish(pitch: FashionNewsPitch): Promise<string> 
         },
       },
     ],
-    tool_choice: { type: "any" },
-    messages: [
+    tool_choice: { type: "any" as const },
+  };
+  const messages: Anthropic.MessageParam[] = [
       {
         role: "user",
         content: `Write a fashion news article for karenalexandra.com based on this brief:
@@ -207,25 +232,20 @@ export async function writeAndPublish(pitch: FashionNewsPitch): Promise<string> 
 **Working headline:** ${pitch.headline}
 **Editorial angle:** ${pitch.angle}
 **Why it fits the site:** ${pitch.why_fit}
-${pitch.notes ? `**Karen's notes for this batch (these override the voice rules wherever they conflict, e.g. on first-person or tone; a note naming another article number does not apply to this one):** ${pitch.notes}\n**This is article ${pitch.pitch_number}.**` : ""}
+${pitch.notes ? `**Karen's notes for this batch (these override the voice rules wherever they conflict, except that first person and em dashes are never allowed; a note naming another article number does not apply to this one):** ${pitch.notes}\n**This is article ${pitch.pitch_number}.**` : ""}
 
 **Source articles:**
-${sourceTexts.length > 0 ? sourceTexts.join("\n\n") : "Source text unavailable — use your knowledge of this story based on the pitch details and headline."}
+${sourceTexts.length > 0 ? sourceTexts.join("\n\n") : "Source text unavailable: use your knowledge of this story based on the pitch details and headline."}
 
 **Images:** don't choose images. Put 1–2 image blocks where images belong in the body, with src="" (they are chosen and filled in afterwards; blocks left without a suitable image are removed). Set hero_image and hero_alt to empty strings.
 
 Call publish_fashion_news_article with the completed article and all required fields.`,
       },
-    ],
-  });
+  ];
 
-  // 3. Extract the tool use result
-  const toolUse = response.content.find((b) => b.type === "tool_use");
-  if (!toolUse || toolUse.type !== "tool_use") {
-    throw new Error("Claude did not call publish_fashion_news_article tool");
-  }
-
-  const article = toolUse.input as {
+  // 3. Get the article; send it back for correction while it breaks the
+  //    rules a model most often slips on (first person, em dashes).
+  type Article = {
     slug: string;
     title: string;
     excerpt: string;
@@ -238,6 +258,42 @@ Call publish_fashion_news_article with the completed article and all required fi
     key_takeaway: string;
     faq_items: Array<{ question: string; answer: string }>;
   };
+  let article: Article | null = null;
+  let problems: string[] = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await anthropic.messages.create({ ...request, messages });
+    const toolUse = response.content.find((b) => b.type === "tool_use");
+    if (!toolUse || toolUse.type !== "tool_use") {
+      throw new Error("Claude did not call publish_fashion_news_article tool");
+    }
+    article = toolUse.input as Article;
+    problems = ruleViolations(article as unknown as Record<string, unknown>);
+    if (problems.length === 0) break;
+    messages.push({ role: "assistant", content: response.content });
+    messages.push({
+      role: "user",
+      content: [
+        {
+          type: "tool_result",
+          tool_use_id: toolUse.id,
+          is_error: true,
+          content: `Not published. Fix these and call publish_fashion_news_article again with the full corrected article:\n- ${problems.join("\n- ")}\nRemember: never first person, never the em dash character.`,
+        },
+      ],
+    });
+  }
+  if (!article) throw new Error("No article was written");
+  // Em dashes are safe to fix mechanically; first person is not.
+  const noDash = (t: string) => t.replace(/\s*\u2014\s*/g, ", ");
+  for (const k of Object.keys(article) as (keyof Article)[]) {
+    const v = article[k];
+    if (typeof v === "string") (article[k] as string) = noDash(v);
+  }
+  article.faq_items = (article.faq_items ?? []).map((f) => ({ question: noDash(f.question), answer: noDash(f.answer) }));
+  problems = ruleViolations(article as unknown as Record<string, unknown>);
+  if (problems.length > 0) {
+    throw new Error(`Article still breaks the voice rules: ${problems.join(" ")}`);
+  }
 
   // 4. Pick images that show this story, copy them into the site's own
   //    storage (no hotlinking) and fill the article's image blocks
