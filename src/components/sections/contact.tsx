@@ -88,7 +88,6 @@ export function FormSection({ c }: { c: ContactContent }) {
             <div style={{ marginTop: 64, paddingTop: 32, borderTop: "1px solid var(--ka-line)" }}>
               <div className="ka-eyebrow" style={{ marginBottom: 16 }}>Studio</div>
               <p style={{ fontSize: 15, lineHeight: 1.7, color: "var(--ka-muted)", fontFamily: "var(--ka-body)" }}>
-                {c.sidebar.location}<br />
                 {c.sidebar.availability}<br /><br />
                 <span style={{ color: "var(--ka-ink)" }}>studio@karenalexandra.com</span><br />
                 <span className="ka-eyebrow">{c.sidebar.responseNote}</span>
