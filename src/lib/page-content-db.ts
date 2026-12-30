@@ -79,7 +79,6 @@ export interface HomeContent extends SectionLayout {
     headline: string;
     headlineItalic: string;
     subhead: string;
-    location: string;
     subheadRight: string;
     ctaLabel: string;
     ctaNote: string;
@@ -106,7 +105,7 @@ export interface PortfolioContent extends SectionLayout {
 
 export interface ContactContent extends SectionLayout {
   hero: { eyebrow: string; headlineLine1: string; headlineLine2: string; subhead: string };
-  sidebar: { quote: string; location: string; availability: string; responseNote: string };
+  sidebar: { quote: string; availability: string; responseNote: string };
 }
 
 export interface WatchContent extends SectionLayout {
@@ -176,7 +175,6 @@ export interface FooterColumn {
 
 export interface FooterContent {
   tagline: string;
-  location: string;
   columns: FooterColumn[];
   bottomLinks: FooterLink[];
 }
@@ -191,7 +189,6 @@ export const HOME_DEFAULTS: HomeContent = {
     headline: "The Art",
     headlineItalic: "of Well",
     subhead: "A global citizen's guide to well living.",
-    location: "Based in Madrid, often elsewhere.",
     subheadRight: "Fashion marketer by day, creating beautiful brands in the digital.",
     ctaLabel: "Begin Reading",
     ctaNote: "— New season, new musings",
@@ -272,7 +269,6 @@ export const CONTACT_DEFAULTS: ContactContent = {
   sidebar: {
     quote:
       "I read every note that arrives. The ones I take on become long correspondences — fewer, deeper, the way the work is worth doing.",
-    location: "New York · Côte d'Azur",
     availability: "By appointment",
     responseNote: "Replies in ≤ 5 business days",
   },
@@ -440,7 +436,6 @@ export const MEDIA_KIT_DEFAULTS: MediaKitContent = {
 
 export const FOOTER_DEFAULTS: FooterContent = {
   tagline: "A global citizen's guide to well living.",
-  location: "Based in Madrid, often elsewhere.",
   columns: [
     {
       title: "Explore",

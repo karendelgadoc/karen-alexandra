@@ -151,7 +151,6 @@ function HomeEditor({ initial, focusSectionId }: { initial: HomeContent; page: P
             <Field label="Headline italic line" value={hero.headlineItalic} onChange={(v) => setHero({ ...hero, headlineItalic: v })} />
           </div>
           <Field label="Intro paragraph (left)" value={hero.subhead} onChange={(v) => setHero({ ...hero, subhead: v })} area rows={3} />
-          <Field label="Location line (below left paragraph)" value={hero.location} onChange={(v) => setHero({ ...hero, location: v })} />
           <Field label="Intro paragraph (right)" value={hero.subheadRight} onChange={(v) => setHero({ ...hero, subheadRight: v })} area rows={3} />
           <Field label="CTA note (italic text beside button)" value={hero.ctaNote} onChange={(v) => setHero({ ...hero, ctaNote: v })} />
           <Field label="'This week's letter' callout title" value={hero.letterCardTitle} onChange={(v) => setHero({ ...hero, letterCardTitle: v })} />
@@ -312,7 +311,6 @@ function ContactEditor({ initial, focusSectionId }: { initial: ContactContent; f
         <SectionCard title="Form sidebar" onSave={() => save("sidebar", sidebar)} status={statuses.sidebar ?? "idle"}>
           <Field label="Karen's quote" value={sidebar.quote} onChange={(v) => setSidebar({ ...sidebar, quote: v })} area rows={3} />
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Location" value={sidebar.location} onChange={(v) => setSidebar({ ...sidebar, location: v })} />
             <Field label="Availability" value={sidebar.availability} onChange={(v) => setSidebar({ ...sidebar, availability: v })} />
           </div>
           <Field label="Response note" value={sidebar.responseNote} onChange={(v) => setSidebar({ ...sidebar, responseNote: v })} />
